@@ -13,3 +13,7 @@ NOT IN THIS BACKUP:
 
 The live planner is working. Do not upload this as a deployment: it is incomplete.
 WIX_API_KEY lives only in Cloudflare settings, never in a file.
+
+4 DEC 2026: _worker.js, _headers, _redirects, robots.txt and manifest.webmanifest recovered from
+Dropbox /1mpgd1/Quick finder/Planner/White_Shire_Day_Planner_V27_COMPLETE-friday-2.zip.
+Checksums match the live SHA256SUMS list (_worker.js 9d9ae263...). Still missing here: index.html and assets/.
