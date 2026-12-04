@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#111931" />
+  <meta name="description" content="Plan a day out in any White Shire Yorkshire town hub, choosing interests, cafés, walks and local attractions." />
+  <meta property="og:title" content="Yorkshire Day Planner — The White Shire" />
+  <meta property="og:description" content="Plan a worthwhile day out. Local places, chosen by you." />
+  <title>Yorkshire Day Planner | The White Shire</title>
+  <meta name="robots" content="noindex, nofollow" />
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"The White Shire Yorkshire Day Planner","description":"Explore Yorkshire town hubs and plan a day out around your interests.","applicationCategory":"TravelApplication","operatingSystem":"Any","isAccessibleForFree":true,"publisher":{"@type":"Organization","name":"The White Shire","url":"https://www.thewhiteshire.co.uk/"}}</script>
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="assets/apple-touch-icon.png" />
+  <link rel="icon" href="assets/icon-192.png" type="image/png" />
+  <link rel="preconnect" href="https://static.wixstatic.com" crossorigin />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@800&amp;family=Fahkwang:wght@400;500;600;700&amp;display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="anonymous" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin="anonymous" defer></script>
+  <script src="data.js" defer></script>
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="header-inner">
+      <div class="header-logo-panel">
+        <a class="brand" href="https://www.thewhiteshire.co.uk/" target="_blank" rel="noopener noreferrer" aria-label="Visit The White Shire homepage">
+          <img class="brand-logo" src="assets/the-white-shire-official-logo.jpg" alt="The White Shire" width="1734" height="371" />
+          <span class="brand-strapline">The White Rose County of Yorkshire</span>
+        </a>
+      </div>
+      <nav class="brand-nav" aria-label="The White Shire sections">
+        <details class="mobile-menu">
+          <summary aria-label="Open site menu">MENU <span aria-hidden="true">☰</span></summary>
+          <div class="mobile-menu-list">
+            <a class="current-page" href="#planner" aria-current="page">Plan my day <span aria-hidden="true">✓</span></a>
+            <a href="https://the-white-shire-quick-finder.pages.dev/">Quick Finder</a>
+            <a href="https://white-shire-scratch-map.pages.dev/">My Yorkshire</a>
+            <a href="https://www.thewhiteshire.co.uk/yorkshire-town-hubs" target="_blank" rel="noopener noreferrer">Other Town Hubs <span aria-hidden="true">↗</span></a>
+            <a href="https://www.thewhiteshire.co.uk/whats-on-in-yorkshire1" target="_blank" rel="noopener noreferrer">What's On <span aria-hidden="true">↗</span></a>
+            <a href="https://www.thewhiteshire.co.uk/yorkshire-walks" target="_blank" rel="noopener noreferrer">Yorkshire Walks <span aria-hidden="true">↗</span></a>
+            <a href="https://www.thewhiteshire.co.uk/yorkshirebusinesses" target="_blank" rel="noopener noreferrer">Businesses <span aria-hidden="true">↗</span></a>
+            <a href="https://www.thewhiteshire.co.uk/work-with-us" target="_blank" rel="noopener noreferrer">Advertise with us <span aria-hidden="true">↗</span></a>
+            <a href="https://www.thewhiteshire.co.uk/" target="_blank" rel="noopener noreferrer">The White Shire homepage <span aria-hidden="true">↗</span></a>
+          </div>
+        </details>
+        <div class="brand-nav-inner">
+          <a href="https://www.thewhiteshire.co.uk/" target="_blank" rel="noopener noreferrer">Home</a>
+          <a href="https://www.thewhiteshire.co.uk/whats-on-in-yorkshire1" target="_blank" rel="noopener noreferrer">What's on</a>
+          <a href="https://www.thewhiteshire.co.uk/yorkshire-walks" target="_blank" rel="noopener noreferrer">Walks</a>
+          <a href="https://www.thewhiteshire.co.uk/yorkshirebusinesses" target="_blank" rel="noopener noreferrer">Businesses</a>
+          <a href="https://www.thewhiteshire.co.uk/yorkshire-town-hubs" target="_blank" rel="noopener noreferrer">Town hubs</a>
+          <a class="nav-active" href="#planner" aria-current="page">Plan my day</a>
+          <a href="https://white-shire-scratch-map.pages.dev/">My Yorkshire</a>
+          <a href="https://the-white-shire-quick-finder.pages.dev/">Quick Finder</a>
+        </div>
+      </nav>
+    </div>
+  </header>
+  <main>
+    <section id="hero" class="hero" aria-labelledby="heroTitle">
+      <div class="hero-photo" role="img" aria-label="Yorkshire day-out planner: map, walks, castle, independent coffee, markets and suggested places to visit"></div>
+      <div class="hero-overlay"></div>
+      <div class="hero-content shell">
+        <div class="eyebrow"><span class="line"></span> YOUR DAY, YOUR WAY</div>
+        <h1 id="heroTitle">Plan Your Day Out<br/><em>In Yorkshire</em></h1>
+        <p>Not just a coffee and a market. Tell us what you fancy and we'll bring together a day worth making the journey for.</p>
+        <div class="hero-points"><span>✦ Real local places</span><span>✦ First-hand guides</span><span>✦ No booking fee</span></div>
+        <a class="text-link" id="townHubHeroLink" href="https://www.thewhiteshire.co.uk/town-hubs/pontefract" target="_blank" rel="noopener noreferrer">Explore the Pontefract Town Hub <span aria-hidden="true">↗</span></a>
+      </div>
+      <div class="hero-index" aria-hidden="true">01 / YOUR DAY OUT</div>
+    </section>
+    <div class="white-shire-values" aria-label="The White Shire values">
+      <div class="white-shire-values-inner">
+        <div><strong>LOCAL</strong><span>PLACES</span></div>
+        <div><strong>FIRST-HAND</strong><span>BY US</span></div>
+        <div><strong>INDEPENDENT</strong><span>MADE BY LYN &amp; MICK</span></div>
+      </div>
+    </div>
+    <aside class="ad-space" aria-label="Advertising space">
+      <div class="shell ad-space-inner">
+        <div class="ad-heading"><span>ADVERTISEMENT</span><span>YORKSHIRE • THE WHITE SHIRE</span></div>
+        <!-- House advert placeholder. Replace with a genuine advertiser's artwork and verified URL when sold. -->
+        <a id="featuredAdvert" class="advert-link" href="https://www.thewhiteshire.co.uk/work-with-us" target="_blank" rel="noopener noreferrer" aria-label="Advertise your business on The White Shire – opens in a new tab">
+          <span class="ad-brand-mark" aria-hidden="true">✦</span>
+          <span class="advert-copy"><strong>YOUR BUSINESS HERE</strong><span>Put your business in front of people planning a day out.</span></span>
+          <span class="ad-call-to-action">ADVERTISE WITH US <span aria-hidden="true">↗</span></span>
+        </a>
+        <span class="ad-hint">Advertising enquiries open on The White Shire website in a new tab.</span>
+      </div>
+    </aside>
+    <div class="shell content-shell" id="planner">
+      <div class="opening-note"><span class="note-mark">✦</span><span>Check opening times with venues before you travel.</span></div><div id="feedStatus" class="feed-status hidden" role="status" aria-live="polite"></div>
+      <nav class="steps" aria-label="Planner steps"><span class="step active" data-progress="0"><b>01</b> YOUR PLACE</span><span class="connector"></span><span class="step" data-progress="1"><b>02</b> YOUR DAY</span><span class="connector"></span><span class="step" data-progress="2"><b>03</b> YOUR IDEAS</span></nav>
+      <div id="formFlow">
+        <section class="step-panel" id="step0" aria-labelledby="placeHeading">
+          <div class="section-kicker">STEP ONE / THE WHERE</div>
+          <h2 id="placeHeading">Where shall we go?</h2>
+          <p class="muted intro" id="townIntro">Choose a town to see its real local places, cafés and activities.</p>
+          <div class="town-search-row"><input id="townSearch" type="search" placeholder="Search towns — try Ilkley" aria-label="Search towns" autocomplete="off"><button id="nearestTown" type="button" class="outline-btn small-btn">NEAREST TOWN TO ME</button></div>
+          <p id="townSearchNote" class="muted hidden" role="status"></p>
+          <div class="town-options" id="townOptions" role="group" aria-label="Choose your Yorkshire town">
+            <button type="button" class="town-card town-choice selected" data-town="pontefract" aria-pressed="true">
+              <span class="town-card-crest" aria-hidden="true">✦</span>
+              <span class="town-choice-copy"><span class="tiny-heading">WEST YORKSHIRE</span><strong class="town-choice-title">Pontefract</strong><span class="town-choice-desc">Castle ruins, liquorice history, local gardens and a lively town centre.</span></span>
+              <span class="selected-check" aria-hidden="true">✓</span>
+            </button>
+            <button type="button" class="town-card town-choice" data-town="skipton" aria-pressed="false">
+              <span class="town-card-crest" aria-hidden="true">✦</span>
+              <span class="town-choice-copy"><span class="tiny-heading">NORTH YORKSHIRE</span><strong class="town-choice-title">Skipton</strong><span class="town-choice-desc">Medieval castle, canalside, independent cafés and woodland walks.</span></span>
+              <span class="selected-check" aria-hidden="true">✓</span>
+            </button>
+            <button type="button" class="town-card town-choice" data-town="settle" aria-pressed="false">
+              <span class="town-card-crest" aria-hidden="true">✦</span>
+              <span class="town-choice-copy"><span class="tiny-heading">NORTH YORKSHIRE</span><strong class="town-choice-title">Settle</strong><span class="town-choice-desc">Tuesday market, limestone scenery, coffee shops and scenic railway.</span></span>
+              <span class="selected-check" aria-hidden="true">✓</span>
+            </button>
+          </div>
+          <div class="question-label">LOOK WITHIN <span>How far from the town centre?</span></div>
+          <div class="radius-options" role="group" aria-label="Look within"><button type="button" class="radius" data-radius="2" aria-pressed="false">2 miles</button><button type="button" class="radius" data-radius="5" aria-pressed="false">5 miles</button><button type="button" class="radius active" data-radius="10" aria-pressed="true">10 miles</button><button type="button" class="radius" data-radius="20" aria-pressed="false">20 miles</button></div>
+          <p class="muted town-picker-note hidden" id="townPickerNote"></p>
+          <div class="actions"><button id="placeNext" class="primary-btn" type="button">LET'S PLAN PONTEFRACT <span aria-hidden="true">→</span></button></div>
+        </section>
+        <section class="step-panel hidden" id="step1" aria-labelledby="dayHeading">
+          <div class="section-kicker">STEP TWO / THE WHAT</div>
+          <h2 id="dayHeading">What would make your day?</h2>
+          <p class="muted intro">Choose the things you enjoy. We'll offer a useful selection of places to choose from — not a strict timetable.</p>
+          <div class="question-label">WHAT DO YOU FANCY? <span>Pick several — we’ll suggest places based on your interests</span></div>
+          <div id="interests" class="interest-grid" role="group" aria-label="Choose your interests">
+            <button class="interest" data-interest="history" aria-pressed="false"><span class="interest-icon">♜</span><span>History & heritage</span><span class="check-icon">✓</span></button>
+            <button class="interest" data-interest="outdoors" aria-pressed="false"><span class="interest-icon">❋</span><span>Gardens & outdoors</span><span class="check-icon">✓</span></button>
+            <button class="interest" data-interest="family" aria-pressed="false"><span class="interest-icon">✧</span><span>Family adventures</span><span class="check-icon">✓</span></button>
+            <button class="interest" data-interest="walking" aria-pressed="false"><span class="interest-icon">⌁</span><span>Proper walks</span><span class="check-icon">✓</span></button>
+            <button class="interest" data-interest="shopping" aria-pressed="false"><span class="interest-icon">♧</span><span>Markets & shops</span><span class="check-icon">✓</span></button>
+            <button class="interest" data-interest="food" aria-pressed="false"><span class="interest-icon">☕</span><span>Food & a brew</span><span class="check-icon">✓</span></button>
+            <button class="interest" data-interest="entertainment" aria-pressed="false"><span class="interest-icon">♫</span><span>Entertainment &amp; events</span><span class="check-icon">✓</span></button>
+            <button class="interest" data-interest="activities" aria-pressed="false"><span class="interest-icon">◇</span><span>Something different</span><span class="check-icon">✓</span></button>
+          </div>
+          <div class="form-grid" id="foodChoices"><div class="field"><label for="foodType">FOOD &amp; DRINK: WHAT DO YOU FANCY?</label><select id="foodType"><option value="any">Cafés and pubs: show me a few</option><option value="coffee">Coffee &amp; brunch</option><option value="pub">Pub food</option><option value="sitdown">A sit-down meal</option></select></div><div class="field"><label for="foodVenue">GOT SOMEWHERE IN MIND?</label><select id="foodVenue"><option value="auto">No, suggest a few for me</option></select></div></div>
+          <p class="food-hint" id="foodHint" aria-live="polite"></p>
+          <p class="muted">Food service and opening hours can change. Check the venue's own website before setting off.</p>
+          <div class="form-grid"><div class="field"><label for="visitDate">WHEN ARE YOU THINKING OF GOING?</label><input id="visitDate" type="date" /></div><div class="field"><label for="visitWith">WHO'S COMING?</label><select id="visitWith"><option value="adults">Adults / friends</option><option value="family">With children</option><option value="solo">Just me</option></select></div></div>
+          <div class="question-label">HOW LONG HAVE YOU GOT?</div>
+          <div class="time-options" role="group" aria-label="Choose how long"><button class="duration" data-duration="short" aria-pressed="false"><strong>A few hours</strong><span>2–3 hours</span></button><button class="duration active" data-duration="half" aria-pressed="true"><strong>Half a day</strong><span>4–5 hours</span></button><button class="duration" data-duration="full" aria-pressed="false"><strong>The full day</strong><span>Make a day of it</span></button></div>
+          <label class="toggle-row"><input id="mostlyFree" type="checkbox"/><span class="switch" aria-hidden="true"></span><span><strong>Keep activities mostly free</strong><small>Food and optional extras may still cost money.</small></span></label>
+          <p class="validation hidden" role="alert" id="validation">Choose at least one thing you fancy.</p>
+          <div class="actions split"><button class="secondary-btn" id="dayBack" type="button">← BACK</button><button class="primary-btn" id="buildPlan" type="button">BUILD MY DAY <span>→</span></button></div>
+        </section>
+      </div>
+      <section class="result hidden" id="result" aria-live="polite" aria-labelledby="planHeading">
+        <div class="result-heading"><div><div class="section-kicker">BUILT AROUND YOUR CHOICES</div><h2 id="planHeading">A day in <em>Pontefract.</em></h2><p id="planSub" class="muted"></p></div><span class="result-seal">MADE FOR<br/><b>YOU</b><span>✦</span></span></div>
+        <div class="summary-cards"><div><small>DESTINATION</small><strong id="summaryTown">Pontefract</strong></div><div><small>DATE</small><strong id="summaryDate">—</strong></div><div><small>THE FEEL</small><strong id="summaryFeel">—</strong></div></div>
+        <div class="plan-intro"><div class="plan-intro-mark">✦</div><div><h3>Good options for your day — pick what suits you.</h3><p id="planIntroCopy">Pick whatever appeals, in any order, and change your mind as you go.</p></div></div>
+        <div id="myDayBar" class="my-day-bar hidden"><strong>MY DAY</strong><span id="myDayCount">0 saved</span><span id="myDayNames"></span><button id="shareMyDay" class="outline-btn small-btn" type="button">SHARE MY DAY ↗</button><button id="clearMyDay" class="outline-btn small-btn" type="button">CLEAR</button></div>
+        <div class="timeline-title"><h3>IDEAS FOR YOUR DAY</h3><span>Pick any, in any order, or none at all</span></div>
+        <p id="partialNote" class="partial-note hidden" role="status"></p>
+        <div class="timeline" id="timeline"></div>
+        <section id="foodIdeas" class="food-ideas hidden" aria-labelledby="foodIdeasHeading"><div class="timeline-title"><h3 id="foodIdeasHeading">COFFEE, FOOD &amp; A PINT</h3><span>For whenever you fancy a break</span></div><div class="timeline" id="foodItems"></div></section>
+        <section id="walkAlternative" class="walk-alternative hidden" aria-label="Optional longer recorded walking route"></section>
+        <div id="journeyNotice" class="journey-notice hidden"></div>
+        <section id="locationsMapSection" class="locations-map-section" aria-labelledby="locationsMapHeading">
+          <div class="locations-map-heading"><div><div class="section-kicker">WHERE EVERYTHING IS</div><h3 id="locationsMapHeading">Your ideas on a map</h3></div><div class="locations-map-key"><span class="key-stop">1</span> Ideas <span class="key-food">☕</span> Food &amp; drink <span class="key-event">E</span> Event</div></div>
+          <p class="locations-map-intro">Tap a pin to see what it is. There's no set route or order: wander between them however you like.</p>
+          <div id="locationsMap" class="locations-map" role="region" aria-label="Map showing suggested places and dated events"></div>
+          <p id="locationsMapStatus" class="locations-map-status" role="status">Preparing locations…</p>
+          <div id="locationsWithoutPostcode" class="locations-without-postcode"></div>
+          <section class="map-place-guide" aria-labelledby="mapPlaceHeading">
+            <div class="map-place-guide-heading"><h4 id="mapPlaceHeading">Every suggestion on your map</h4><span id="mapPlaceCount" aria-live="polite"></span></div>
+            <p>All numbered stops are listed here with their information. If several places share a postcode, one pin may contain more than one stop. Click a place to read the full details.</p>
+            <ol id="mapPlaceList" class="map-place-list"></ol>
+          </section>
+        </section>
+        <section id="entertainmentVenues" class="dated-events hidden" aria-label="Entertainment venues in Pontefract"><div class="section-kicker">EXPLORE LOCAL ENTERTAINMENT</div><h3 id="entertainmentTownTitle">Entertainment venues in Pontefract</h3><p>These are places to explore, not confirmed performances on your chosen date. Check each venue for its programme and availability.</p><div id="entertainmentVenueItems"></div></section>
+        <section id="datedEvents" class="dated-events hidden" aria-label="Events on your selected date"><div class="section-kicker">A LITTLE EXTRA IF YOU FANCY IT</div><h3>Looking for something happening that day?</h3><div id="eventItems"></div><p>These are recorded events from The White Shire, not a live ticket or availability check. Always confirm the actual session and availability before changing your plans.</p></section>
+        <div class="events-more">Looking for live events? <a href="https://www.thewhiteshire.co.uk/whats-on-in-yorkshire1" target="_blank" rel="noopener noreferrer">Browse The White Shire What's On ↗</a></div>
+        <div class="checks-card"><h3>Before you set off</h3><p>Always check the official venue or organiser for current opening times, booking, prices and closures. Some indoor attractions and activities need advance booking. Our date suggestions are based on the recorded information, not live availability.</p><p class="snapshot">SOURCE: <span id="sourceLabel">Saved listing selection</span> · <span id="snapshotDate"></span></p></div>
+        <div class="result-buttons"><a id="directionsLink" class="primary-btn" target="_blank" rel="noopener noreferrer" href="https://www.google.com/maps" >TOWN MAP &amp; FULL DIRECTORY ↗</a><button id="sharePlan" class="outline-btn" type="button">SHARE THESE IDEAS ↗</button><button id="printPlan" class="outline-btn" type="button">PRINT THESE IDEAS ⎙</button></div>
+        <button class="edit-plan" id="editPlan" type="button">← CHANGE YOUR CHOICES</button>
+        <div class="bottom-cta"><div><span>THERE'S MORE TO <span id="townCtaName">PONTEFRACT</span></span><h3>Explore the whole Town Hub.</h3><p>More places, local information, walks and discoveries from The White Shire.</p></div><a id="townHubResultLink" href="https://www.thewhiteshire.co.uk/town-hubs/pontefract" target="_blank" rel="noopener noreferrer">EXPLORE PONTEFRACT ↗</a></div>
+      </section>
+    </div>
+  </main>
+  <footer class="site-footer"><div class="shell"><a class="footer-logo-link" href="https://www.thewhiteshire.co.uk" target="_blank" rel="noopener noreferrer" aria-label="The White Shire home"><img src="assets/the-white-shire-official-logo.jpg" alt="The White Shire" width="1734" height="371" loading="lazy" /></a><p>The White Rose County of Yorkshire · First-hand, independent, made by Mick &amp; Lyn.</p><div class="footer-links"><a href="https://www.thewhiteshire.co.uk" target="_blank" rel="noopener noreferrer">Visit The White Shire ↗</a><a href="https://www.thewhiteshire.co.uk/yorkshire-town-hubs" target="_blank" rel="noopener noreferrer">Yorkshire Town Hubs ↗</a></div><small>Ideas for your day out • Pick any, in any order • Always check opening times with each venue</small></div></footer>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+</body>
+</html>

@@ -24,7 +24,7 @@
   const periods={short:'A few hours',half:'Half a day',full:'Full day'};
   const responseCache=new Map();
   const CACHE_MS=15*60*1000;
-  const state={town:'pontefract',step:0,interests:new Set(),duration:'half',who:'adults',date:'',free:false,foodType:'any',foodVenue:'auto',stops:[],food:[]};
+  const state={town:'pontefract',step:0,interests:new Set(),duration:'half',who:'adults',date:'',free:false,foodType:'any',foodVenue:'auto',stops:[],food:[],radius:10,saved:new Set()};
   let DATA, ORIGINAL_ITEMS, ORIGINAL_EVENTS, foodOptions, entertainmentVenues;
   let liveMode=false,working=false,eventsAvailable=true;
   let activeMap=null,activeMapPins=null,mapRevision=0,linkedFoodVenue=null;
@@ -56,6 +56,94 @@
           <span class="town-choice-desc">${escapeHTML(town.intro)}</span></span>
           <span class="selected-check" aria-hidden="true">✓</span></button>`;
     }).join('');
+    filterTownCards();
+  }
+  // Town search: filter the rendered town cards by name or region.
+  function filterTownCards(){
+    const input=$('townSearch');
+    if(!input)return;
+    const q=input.value.trim().toLowerCase();
+    let visible=0;
+    qs('[data-town]').forEach(el=>{
+      const town=TOWNS[el.dataset.town];
+      if(!town)return;
+      const match=!q||town.name.toLowerCase().includes(q)||(town.region||'').toLowerCase().includes(q);
+      el.style.display=match?'':'none';
+      if(match)visible++;
+    });
+    const note=$('townSearchNote');
+    if(q&&visible===0){note.textContent=`No towns match '${input.value.trim()}' — try another name.`;hide('townSearchNote',false);}
+    else hide('townSearchNote',true);
+  }
+  function haversineKm(lat1,lon1,lat2,lon2){
+    const r=6371,rad=Math.PI/180;
+    const dLat=(lat2-lat1)*rad,dLon=(lon2-lon1)*rad;
+    const a=Math.sin(dLat/2)**2+Math.cos(lat1*rad)*Math.cos(lat2*rad)*Math.sin(dLon/2)**2;
+    return 2*r*Math.asin(Math.sqrt(a));
+  }
+  function pickNearestTown(){
+    const note=$('townSearchNote');
+    const fail=()=>{note.textContent="Couldn't get your location — pick a town below.";hide('townSearchNote',false);};
+    if(!navigator.geolocation){fail();return;}
+    navigator.geolocation.getCurrentPosition(pos=>{
+      let best=null,bestD=Infinity;
+      for(const [key,town] of Object.entries(TOWNS)){
+        if(!Number.isFinite(town.latitude)||!Number.isFinite(town.longitude))continue;
+        const d=haversineKm(pos.coords.latitude,pos.coords.longitude,town.latitude,town.longitude);
+        if(d<bestD){bestD=d;best=key;}
+      }
+      if(!best){fail();return;}
+      hide('townSearchNote',true);
+      chooseTown(best);$('placeNext').click();
+    },fail);
+  }
+  function syncRadiusButtons(){
+    qs('[data-radius]').forEach(el=>{
+      const active=Number(el.dataset.radius)===state.radius;
+      el.classList.toggle('active',active);
+      el.setAttribute('aria-pressed',String(active));
+    });
+  }
+  // Saved picks: per town, persisted locally and shareable via the plan URL.
+  function persistSaved(){
+    try{localStorage.setItem('shire-planner-saved',JSON.stringify({town:state.town,ids:[...state.saved]}));}catch(e){}
+  }
+  function restoreSaved(q){
+    state.saved.clear();
+    const validIds=new Set(DATA.items.map(x=>x.id));
+    if(q&&q.has('picks')){
+      q.get('picks').split(',').filter(id=>validIds.has(id)).forEach(id=>state.saved.add(id));
+      if(state.saved.size){persistSaved();return;}
+    }
+    try{
+      const parsed=JSON.parse(localStorage.getItem('shire-planner-saved')||'null');
+      if(parsed&&parsed.town===state.town&&Array.isArray(parsed.ids))parsed.ids.filter(id=>validIds.has(id)).forEach(id=>state.saved.add(id));
+    }catch(e){}
+  }
+  function updateMyDay(){
+    const bar=$('myDayBar');
+    if(!bar)return;
+    const names=[...state.saved].map(id=>{
+      const p=DATA.items.find(x=>x.id===id)||state.stops.find(x=>x.id===id)||(state.food||[]).find(x=>x.id===id);
+      return p?p.name:null;
+    }).filter(Boolean);
+    $('myDayCount').textContent=`${state.saved.size} saved`;
+    $('myDayNames').textContent=names.join(' · ');
+    bar.classList.toggle('hidden',state.saved.size===0);
+  }
+  function toggleSave(id){
+    if(state.saved.has(id))state.saved.delete(id);else state.saved.add(id);
+    persistSaved();
+    const saved=state.saved.has(id);
+    qs('[data-save-id]').forEach(el=>{
+      if(el.dataset.saveId!==id)return;
+      el.classList.toggle('saved',saved);
+      el.textContent=saved?'♥ SAVED ✓':'♡ SAVE TO MY DAY';
+      el.setAttribute('aria-pressed',String(saved));
+      const cardEl=el.closest('.stop');
+      if(cardEl)cardEl.classList.toggle('saved-pick',saved);
+    });
+    updateMyDay();
   }
   async function discoverTowns(){
     try{
@@ -160,7 +248,8 @@
       duration:0,weight:6,blurb:row.description||'See The White Shire listing for further information.',
       caution:notes||'Opening days and admission have not been checked for your chosen date.',
       days:schedule,type,booking:admission,unconfirmedVenue:entertainment,routeBased:walkingRoute,
-      longRecorded:walkingRoute,foodKind:coffee?'coffee':pub?'pub':null,servesFood
+      longRecorded:walkingRoute,foodKind:coffee?'coffee':pub?'pub':null,servesFood,
+      hours:plainText(row.openingHours)
     };
   }
   function foodGroups(items,existing){
@@ -196,6 +285,8 @@
     entertainmentVenues=town.entertainmentVenues;
     liveMode=false;
     state.stops=[];
+    // Saved picks belong to one town only; a new town starts with none.
+    if(changed&&!initial){state.saved.clear();persistSaved();updateMyDay();}
     state.foodVenue='auto';
     if(changed && !initial)state.foodType='any';
     $('foodType').value=state.foodType;
@@ -295,6 +386,7 @@
     const requested=[...state.interests].filter(x=>x!=='food');
     const day=localDate(state.date).getDay();
     const possible=DATA.items.filter(p=>p.days.includes(day)&&(state.town!=='pontefract'||!isButtercross(p))
+      &&!(typeof p.distanceMiles==='number'&&p.distanceMiles>state.radius) // Items without a distance are always kept.
       &&!(state.town==='scarborough'&&(/\b(cobbler|shoe.?repair|key cutting|key-cutting)\b/i.test(p.name+' '+p.blurb)
         ||/scarboroughmarkethall\.co\.uk\/traders\//i.test(p.website||'')
         ||/inside scarborough market hall & vaults/i.test(p.caution||''))));
@@ -370,11 +462,65 @@
     const query=[name,address,postcode,profile().name,'UK'].filter(Boolean).join(', ');
     return 'https://www.google.com/maps/search/?'+new URLSearchParams({api:'1',query});
   }
+  // Same destination as the MAP link, opened as Google Maps directions (as the Quick Finder does).
+  function directionsLink(name,address,postcode){
+    const u=new URL(locationSearch(name,address,postcode));
+    return 'https://www.google.com/maps/dir/?'+new URLSearchParams({api:'1',destination:u.searchParams.get('query')||name});
+  }
+  // Full address for pins and the map list: street address, town and postcode, only from the listing itself.
+  function fullAddress(address,postcode){
+    const town=profile().name,parts=[String(address||'').trim()].filter(Boolean);
+    if(!parts.some(x=>x.toLowerCase().includes(town.toLowerCase())))parts.push(town);
+    const pc=String(postcode||'').replace(/\s+/g,'').toUpperCase();
+    if(pc&&!parts.join(' ').replace(/\s+/g,'').toUpperCase().includes(pc))parts.push(pc.slice(0,-3)+' '+pc.slice(-3));
+    return parts.join(', ');
+  }
   function showFeedStatus(message,isLive){
     // Visitors only see this when the live listings could not be loaded.
     const el=$('feedStatus');el.textContent=isLive?'':message;el.classList.toggle('hidden',isLive||!message);
     el.classList.toggle('feed-live',Boolean(isLive));el.classList.toggle('feed-saved',!isLive);
     $('sourceLabel').textContent=isLive?'Wix CMS read-only feed':'Saved curated listing selection';
+  }
+  // Distance for live-feed items. The radius filter in makePlan only filters
+  // items that HAVE a distanceMiles. Bundled items get theirs at build time;
+  // live-only additions arrive without one, so they were never filtered and
+  // the distance picker did nothing for them. Work it out from each item's
+  // postcode via /api/postcode-pins (the same lookup the map already uses).
+  // Any failure leaves distances unset and items are kept, as before.
+  async function computeLiveDistances(payload){
+    try{
+      const centre=profile();
+      if(!Number.isFinite(centre.latitude)||!Number.isFinite(centre.longitude))return;
+      const byPostcode=new Map();
+      for(const row of payload.items||[]){
+        if(typeof row._distanceMiles==='number')continue;
+        const pc=locationPostcode(row);
+        if(!pc)continue;
+        if(!byPostcode.has(pc))byPostcode.set(pc,[]);
+        byPostcode.get(pc).push(row);
+      }
+      if(!byPostcode.size)return;
+      // The live postcode lookup accepts at most 35 postcodes per request.
+      const keys=[...byPostcode.keys()],pins=[];
+      for(let i=0;i<keys.length;i+=35){
+        const response=await fetch('/api/postcode-pins',{
+          method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json'},
+          body:JSON.stringify({postcodes:keys.slice(i,i+35)}),
+          signal:AbortSignal.timeout(10000)
+        });
+        if(!response.ok)continue;
+        const data=await response.json();
+        if(Array.isArray(data.pins))pins.push(...data.pins);
+      }
+      if(!pins.length)return;
+      const coords=new Map(pins.filter(p=>Number.isFinite(p.lat)&&Number.isFinite(p.lng)).map(p=>[String(p.postcode).replace(/\s+/g,'').toUpperCase(),p]));
+      for(const [pc,rows] of byPostcode){
+        const pin=coords.get(pc);
+        if(!pin)continue;
+        const miles=Math.round(haversineKm(centre.latitude,centre.longitude,pin.lat,pin.lng)/1.609344*10)/10;
+        for(const row of rows)row._distanceMiles=miles;
+      }
+    }catch(error){/* distances stay unset; items are kept, as before */}
   }
   function applyCMS(payload){
     if(!payload||payload.mode!=='live'||payload.townKey!==state.town||payload.town!==profile().name||!Array.isArray(payload.items)||!Array.isArray(payload.events))throw Error('Invalid town-specific live listing response');
@@ -383,12 +529,14 @@
       const recent=sources.get(p.detail);
       return {...p,name:recent.name||p.name,category:recent.category||p.category,
         blurb:recent.description||p.blurb,caution:recent.visitorNotes||p.caution,
-        website:validURL(recent.website)||'',address:recent.address||p.address,postcode:recent.postcode||p.postcode};
+        website:validURL(recent.website)||'',address:recent.address||p.address,postcode:recent.postcode||p.postcode,
+        // Opening times: the Wix openingHours field first; saved hours only while the listing's description still states them word for word.
+        hours:plainText(recent.openingHours)||(p.hours&&(recent.description||'').includes(p.hours)?p.hours:'')};
     });
     const existing=new Set(filtered.map(x=>x.detail));
     const knownNames=new Set(filtered.map(x=>x.name.toLocaleLowerCase('en-GB').trim()));
     const additions=payload.items.filter(x=>safeCMSLink(x.detail,'town-directory')&&!existing.has(x.detail)&&(state.town!=='pontefract'||!isButtercross(x)))
-      .map(x=>cmsToPlace(x)).filter(x=>x&&!knownNames.has(x.name.toLocaleLowerCase('en-GB').trim()));
+      .map(x=>{const place=cmsToPlace(x);if(place&&typeof x._distanceMiles==='number')place.distanceMiles=x._distanceMiles;return place;}).filter(x=>x&&!knownNames.has(x.name.toLocaleLowerCase('en-GB').trim()));
     const seen=new Set();
     DATA.items=[...filtered,...additions].filter(x=>{
       const n=x.name.toLocaleLowerCase('en-GB').trim();if(seen.has(n))return false;seen.add(n);return true;
@@ -425,6 +573,7 @@
         responseCache.set(cacheKey,{payload,checkedAt:Date.now()});
       }
       if(state.town!==key)throw Error('Town changed while fetching');
+      await computeLiveDistances(payload);
       applyCMS(payload);
     }catch(error){
       if(state.town!==key)return;
@@ -464,11 +613,14 @@
       const heading=p.kind==='event'?'EVENT':p.kind==='food'?'COFFEE, FOOD & A PINT':'AN IDEA FOR YOUR DAY';
       return `<div class="map-popup-place"><span class="map-popup-type">${escapeHTML(heading)}</span>
         <strong>${escapeHTML(p.name)}</strong>
-        <small>${escapeHTML(p.address||profile().name)} · approximate postcode location</small>
+        <small>${escapeHTML(fullAddress(p.address,p.postcode))}</small>
+        <small>Pin marks the postcode area, not the exact entrance.</small>
         ${p.blurb?`<p>${escapeHTML(p.blurb)}</p>`:''}
         ${p.caution?`<small>${escapeHTML(p.caution)}</small>`:''}
+        ${p.hours?`<small>Opening times: ${escapeHTML(p.hours)}</small>`:''}
         <a href="#${escapeHTML(p.detailAnchor)}">More about this idea</a>
         ${target?`<a target="_blank" rel="noopener noreferrer" href="${escapeHTML(target)}">White Shire details ↗</a>`:''}
+        <a target="_blank" rel="noopener noreferrer" href="${escapeHTML(directionsLink(p.name,p.address,p.postcode))}">Directions ↗</a>
         <a target="_blank" rel="noopener noreferrer" href="${escapeHTML(google)}">Find the actual place on Google Maps ↗</a></div>`;
     }).join('<hr>');
   }
@@ -482,11 +634,12 @@
       return `<li class="map-place-item" id="${escapeHTML(p.anchor)}">
         <span class="map-place-number ${p.kind==='event'?'event':''}">${escapeHTML(p.label)}</span>
         <div class="map-place-content"><strong>${escapeHTML(p.name)}</strong>
-        <span class="map-place-location">${escapeHTML(p.address||profile().name)}</span>
+        <span class="map-place-location">${escapeHTML(fullAddress(p.address,p.postcode))}</span>
         <p>${escapeHTML(p.blurb||'More information is available on the White Shire listing.')}</p>
         <div class="map-place-links"><a href="#${escapeHTML(p.detailAnchor)}">Full information on this page</a>
           ${target?`<a href="${escapeHTML(target)}" target="_blank" rel="noopener noreferrer">White Shire details ↗</a>`:''}
-          <a href="${escapeHTML(google)}" target="_blank" rel="noopener noreferrer">Find this place ↗</a></div></div>
+          <a href="${escapeHTML(google)}" target="_blank" rel="noopener noreferrer">Find this place ↗</a>
+          <a href="${escapeHTML(directionsLink(p.name,p.address,p.postcode))}" target="_blank" rel="noopener noreferrer">Directions ↗</a></div></div>
       </li>`;
     }).join(''):'<li>No suggested places for this selection.</li>';
     $('mapPlaceCount').textContent=`${places.filter(x=>x.kind==='stop').length} suggested stop${places.filter(x=>x.kind==='stop').length===1?'':'s'}${places.some(x=>x.kind==='event')?` + ${places.filter(x=>x.kind==='event').length} event${places.filter(x=>x.kind==='event').length===1?'':'s'}`:''}`;
@@ -501,14 +654,14 @@
     const current=++mapRevision;
     const places=[
       ...state.stops.map((p,i)=>({name:p.name,address:p.address||p.area||'',postcode:locationPostcode(p),
-        detail:p.detail,kind:'stop',label:'✦',anchor:`map-stop-${i+1}`,detailAnchor:`stop-details-${i+1}`,
-        blurb:p.blurb,caution:p.booking?'Admission or booking may be required.':''})),
+        detail:p.detail,kind:'stop',label:String(i+1),anchor:`map-stop-${i+1}`,detailAnchor:`stop-details-${i+1}`,
+        blurb:p.blurb,hours:p.hours,caution:p.booking?'Admission or booking may be required.':''})),
       ...(state.walks||[]).map((p,i)=>({name:p.name,address:p.address||p.area||'',postcode:locationPostcode(p),
         detail:p.detail,kind:'stop',label:'✦',anchor:`map-walk-${i+1}`,detailAnchor:`walk-details-${i+1}`,
         blurb:p.blurb,caution:'Use the published route; the pin marks the postcode only.'})),
       ...state.food.map((p,i)=>({name:p.name,address:p.address||p.area||'',postcode:locationPostcode(p),
         detail:p.detail,kind:'food',label:'☕',anchor:`map-food-${i+1}`,detailAnchor:`food-details-${i+1}`,
-        blurb:p.blurb,caution:'Check food service times with the venue.'})),
+        blurb:p.blurb,hours:p.hours,caution:'Check food service times with the venue.'})),
       ...events.map((e,i)=>({name:e.title,address:e.place,postcode:locationPostcode(e),detail:e.path,kind:'event',
         label:'E',anchor:`map-event-${i+1}`,detailAnchor:`event-details-${i+1}`,
         blurb:e.description,caution:'Confirm the event time and availability directly.'}))
@@ -601,17 +754,22 @@
       const walkingRoutes=state.interests.has('walking')
         ?DATA.items.filter(p=>(p.longRecorded||p.routeBased||(state.town==='skipton'&&p.id==='longwalk'))&&p.days.includes(localDate(state.date).getDay())).slice(0,3):[];
       state.walks=walkingRoutes;
-      const card=(p,i,tag,anchor)=>{
+      // FIX 5: the badge shows the same label as the map pin for this place.
+      // Timeline stops are numbered 1..N (same String(i+1) as renderLocationsMap);
+      // food pins show ☕, so food cards show ☕ too — the map does not number
+      // across the two sections in one sequence.
+      const card=(p,i,tag,anchor,label)=>{
         const detail=safeCMSLink(p.detail,'town-directory')?SITE+encodeURI(p.detail):'';
         const web=validURL(p.website);
-        return `<article id="${anchor}-${i+1}" class="stop" data-stop="${escapeHTML(p.id)}"><div class="stop-head"><span class="stop-index">${tag}</span><span class="stop-category">${escapeHTML(p.category)}</span></div><h4>${escapeHTML(p.name)}</h4><p>${escapeHTML(p.blurb)}</p><div class="stop-meta"><span>⌾ ${escapeHTML(p.area)}</span><span>${escapeHTML(p.cost)}</span></div><p class="stop-note">${p.unconfirmedVenue?'<strong>Venue only — no event or session confirmed on this date.</strong> ':p.booking?'<strong>Booking or charges may apply; availability has not been checked.</strong> ':p.type==='break'?'<strong>Food-serving times have not been checked.</strong> ':''}${escapeHTML(p.caution)}</p><div class="stop-links">${detail?`<a href="${escapeHTML(detail)}" target="_blank" rel="noopener noreferrer">WHITE SHIRE DETAILS ↗</a>`:''}${web?`<a href="${escapeHTML(web)}" target="_blank" rel="noopener noreferrer">OFFICIAL INFORMATION ↗</a>`:''}<a href="${escapeHTML(locationSearch(p.name,p.address||p.area,p.postcode))}" target="_blank" rel="noopener noreferrer">MAP ↗</a></div></article>`;
+        const isSaved=state.saved.has(p.id);
+        return `<article id="${anchor}-${i+1}" class="stop${isSaved?' saved-pick':''}" data-stop="${escapeHTML(p.id)}"><div class="stop-head"><span class="stop-index">${escapeHTML(label)}</span><span class="stop-tag">${tag}</span><span class="stop-category">${escapeHTML(p.category)}</span></div><h4>${escapeHTML(p.name)}</h4><p>${escapeHTML(p.blurb)}</p><div class="stop-meta"><span>⌾ ${escapeHTML(p.area)}</span><span>${escapeHTML(p.cost)}</span></div>${p.hours?`<p class="stop-hours">◷ OPENING TIMES: ${escapeHTML(p.hours)}</p>`:''}<p class="stop-note">${p.unconfirmedVenue?'<strong>Venue only — no event or session confirmed on this date.</strong> ':p.booking?'<strong>Booking or charges may apply; availability has not been checked.</strong> ':p.type==='break'?'<strong>Food-serving times have not been checked.</strong> ':''}${escapeHTML(p.caution)}</p><div class="stop-links">${detail?`<a href="${escapeHTML(detail)}" target="_blank" rel="noopener noreferrer">WHITE SHIRE DETAILS ↗</a>`:''}${web?`<a href="${escapeHTML(web)}" target="_blank" rel="noopener noreferrer">OFFICIAL INFORMATION ↗</a>`:''}<a href="${escapeHTML(locationSearch(p.name,p.address||p.area,p.postcode))}" target="_blank" rel="noopener noreferrer">MAP ↗</a><button type="button" class="save-pick${isSaved?' saved':''}" data-save-id="${escapeHTML(p.id)}" aria-pressed="${isSaved}">${isSaved?'♥ SAVED ✓':'♡ SAVE TO MY DAY'}</button></div></article>`;
       };
-      $('timeline').innerHTML=state.stops.length?state.stops.map((p,i)=>card(p,i,'AN IDEA FOR YOUR DAY','stop-details')).join(''):
+      $('timeline').innerHTML=state.stops.length?state.stops.map((p,i)=>card(p,i,'AN IDEA FOR YOUR DAY','stop-details',String(i+1))).join(''):
         (state.interests.has('entertainment')&&entertainmentVenues.length?`<article class="stop"><h4>Entertainment in ${escapeHTML(profile().name)}</h4><p>The entertainment venues are listed further down this page. Check each venue's own programme for what's on during your visit.</p></article>`:
         `<article class="stop"><h4>No suitable places for these choices</h4><p>${state.food.length?'We have food and drink ideas below, but no':'No'} listed places match these interests on this date. Try another interest or date; unrelated places are never added to fill space.</p></article>`);
       const foodWanted=true;
       const foodKind={any:'cafés or pubs',coffee:'cafés',pub:'pubs serving food',sitdown:'places for a sit-down meal'}[state.foodType]||'places to eat';
-      $('foodItems').innerHTML=state.food.length?state.food.map((p,i)=>card(p,i,(foodOptions.pub||[]).includes(p.id)?'PUB FOOD & A PINT':'COFFEE & A BITE','food-details')).join(''):
+      $('foodItems').innerHTML=state.food.length?state.food.map((p,i)=>card(p,i,(foodOptions.pub||[]).includes(p.id)?'PUB FOOD & A PINT':'COFFEE & A BITE','food-details','☕')).join(''):
         `<article class="stop"><h4>No ${escapeHTML(foodKind)} to suggest</h4><p>We don't have any ${escapeHTML(foodKind)} listed in ${escapeHTML(profile().name)} that fit your date. Try another food choice, or ask locally when you arrive.</p></article>`;
       hide('foodIdeas',!foodWanted);
       // Food & drink only: no need for an empty "ideas" panel above the cafés and pubs.
@@ -638,6 +796,7 @@
       }
       hide('walkAlternative',!walkingRoutes.length);
       showNotice();
+      updateMyDay();
       // The in-page map shows independent pins instead of a suggested route.
       hide('directionsLink',true);
       const entertainment=state.interests.has('entertainment');
@@ -662,6 +821,8 @@
     u.searchParams.set('date',state.date);
     u.searchParams.set('duration',state.duration);
     u.searchParams.set('who',state.who);
+    u.searchParams.set('radius',String(state.radius));
+    if(state.saved.size)u.searchParams.set('picks',[...state.saved].join(','));
     if(state.free)u.searchParams.set('free','1');
     if(state.foodType!=='any')u.searchParams.set('foodType',state.foodType);
     if(state.foodVenue!=='auto')u.searchParams.set('foodVenue',state.foodVenue);
@@ -677,6 +838,7 @@
     const requested=q.get('town');
     const initial=Object.hasOwn(TOWNS,requested)?requested:(Object.hasOwn(TOWNS,'pontefract')?'pontefract':Object.keys(TOWNS)[0]);
     chooseTown(initial,true);
+    restoreSaved(q);
     // No town is shown as chosen until the visitor picks one (or arrives from a Town Hub link).
     if(!Object.hasOwn(TOWNS,requested)&&!q.has('interests')){
       qs('[data-town]').forEach(el=>{el.classList.remove('selected');el.setAttribute('aria-pressed','false');});
@@ -686,6 +848,9 @@
     }
     if(q.has('interests'))state.interests=new Set(q.get('interests').split(',').filter(x=>Object.hasOwn(labels,x)));
     if(['short','half','full'].includes(q.get('duration')))state.duration=q.get('duration');
+    const radius=Number(q.get('radius'));
+    if([2,5,10,20].includes(radius))state.radius=radius;
+    syncRadiusButtons();
     if(['adults','family','solo'].includes(q.get('who')))state.who=q.get('who');
     const date=q.get('date');
     state.date=date&&/^\d{4}-\d{2}-\d{2}$/.test(date)&&!Number.isNaN(localDate(date).getTime())?date:todayLocal();
@@ -701,6 +866,32 @@
     $('mostlyFree').checked=state.free;
     readChoiceButtons();
     $('townOptions').addEventListener('click',event=>{const card=event.target.closest('[data-town]');if(card){chooseTown(card.dataset.town);$('placeNext').click();}});
+    $('townSearch').addEventListener('input',filterTownCards);
+    $('townSearch').addEventListener('keydown',event=>{
+      if(event.key!=='Enter')return;
+      const first=[...qs('[data-town]')].find(el=>el.style.display!=='none');
+      if(first){chooseTown(first.dataset.town);$('placeNext').click();}
+    });
+    $('nearestTown').addEventListener('click',pickNearestTown);
+    qs('[data-radius]').forEach(el=>el.addEventListener('click',()=>{state.radius=Number(el.dataset.radius);syncRadiusButtons();}));
+    for(const containerId of ['timeline','foodItems']){
+      $(containerId).addEventListener('click',event=>{
+        const btn=event.target.closest('.save-pick');
+        if(btn)toggleSave(btn.dataset.saveId);
+      });
+    }
+    $('shareMyDay').addEventListener('click',async()=>{
+      const url=urlForPlan();
+      if(navigator.share){try{await navigator.share({title:`My day in ${profile().name}`,text:`My saved picks for a day out in ${profile().name} from The White Shire`,url});return;}catch(e){if(e.name==='AbortError')return;}}
+      try{await navigator.clipboard.writeText(url);toast('Link copied.');}
+      catch(e){const ta=document.createElement('textarea');ta.value=url;document.body.append(ta);ta.select();const copied=document.execCommand('copy');ta.remove();toast(copied?'Link copied.':'Copy the address in your browser to share your day.');}
+    });
+    $('clearMyDay').addEventListener('click',()=>{
+      state.saved.clear();persistSaved();
+      qs('.save-pick').forEach(el=>{el.classList.remove('saved');el.textContent='♡ SAVE TO MY DAY';el.setAttribute('aria-pressed','false');});
+      qs('.stop.saved-pick').forEach(el=>el.classList.remove('saved-pick'));
+      updateMyDay();
+    });
     qs('[data-interest]').forEach(el=>el.addEventListener('click',()=>{
       const value=el.dataset.interest;
       if(state.interests.has(value))state.interests.delete(value);else state.interests.add(value);
