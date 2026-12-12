@@ -846,3 +846,6 @@ h1,h2{letter-spacing:-1px;}
 
 /* V28d: distance on step two too (Town Hub links land here) */
 .step-radius{margin-bottom:22px}
+
+/* V28e: centre the intro text under the step headings (it sat to the left on wide screens) */
+.step-panel .intro{margin-left:auto;margin-right:auto;text-align:center}
