@@ -14,6 +14,14 @@ const HEADERS = {'Content-Type':'application/json; charset=utf-8','X-Content-Typ
 const json = (value,status=200,headers={}) => new Response(JSON.stringify(value),{status,headers:{...HEADERS,'Cache-Control':'no-store',...headers}});
 const str = (value,max=250)=>typeof value==='string'?value.trim().slice(0,max):'';
 const text = (value,max=400)=>str(value,max*2).replace(/<[^>]*>/g,' ').replace(/\s+/g,' ').slice(0,max);
+// 4 Dec 2026: a long description is shortened at the end of a sentence (or a whole word), never mid-word.
+function sentenceText(value,max){
+  const full=text(value,max*4);
+  if(full.length<=max)return full;
+  const cut=full.slice(0,max);
+  const stop=Math.max(cut.lastIndexOf('. '),cut.lastIndexOf('! '),cut.lastIndexOf('? '));
+  return stop>max*0.5?cut.slice(0,stop+1):cut.replace(/\s+\S*$/,'')+'…';
+}
 const safeSlug = slug => /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug) && slug.length <= 120;
 function safePath(value,prefix){
   const p=str(value,400);
@@ -84,7 +92,7 @@ function listing(row,town){
   if(d.status!=='ACTIVE'||d.townId!==town.id||!path||/advertise\s+here/i.test(d.name||''))return null;
   if(town.key==='pontefract'&&(/butter\s*cross/i.test(d.name||'')||/buttercross/i.test(path)))return null;
   const name=str(d.name||d.title,140);if(!name)return null;
-  return {id:str(row.id||d._id,80),detail:path,name,category:str(d.category,100),description:text(d.description,370),visitorNotes:text(d.visitorInformationText,600),website:safeExternal(d.website),address:str(d.address,200),postcode:str(d.postcode,18),onlineCheckStatus:str(d.onlineCheckStatus,40)};
+  return {id:str(row.id||d._id,80),detail:path,name,category:str(d.category,100),description:sentenceText(d.description,600),openingHours:text(d.openingHours,300),visitorNotes:text(d.visitorInformationText,600),website:safeExternal(d.website),address:str(d.address,200),postcode:str(d.postcode,18),onlineCheckStatus:str(d.onlineCheckStatus,40)};
 }
 function event(row,selectedDate,town){
   const d=row?.data||{};
