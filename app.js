@@ -383,7 +383,8 @@
     if(to===1){
       const town=profile().name;
       $('dayHeading').innerHTML=`What would make your day in <span class="day-town">${escapeHTML(town)}</span>?`;
-      $('stepTownLine').textContent=`Planning a day in ${town} · within ${state.radius} miles of the town centre.`;
+      $('stepTownLine').textContent=`Planning a day in ${town}.`;
+      syncRadiusButtons();
     }
     hide('result',to!==2);
     qs('.step').forEach((el,i)=>{el.classList.toggle('active',i===to);el.classList.toggle('done',i<to);});
