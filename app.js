@@ -379,6 +379,12 @@
     hide('formFlow',to===2);
     hide('step0',to!==0);
     hide('step1',to!==1);
+    // V28b: step two says which town you are planning, e.g. from a Town Hub link.
+    if(to===1){
+      const town=profile().name;
+      $('dayHeading').innerHTML=`What would make your day in <span class="day-town">${escapeHTML(town)}</span>?`;
+      $('stepTownLine').textContent=`Planning a day in ${town} · within ${state.radius} miles of the town centre.`;
+    }
     hide('result',to!==2);
     qs('.step').forEach((el,i)=>{el.classList.toggle('active',i===to);el.classList.toggle('done',i<to);});
     const steps=document.querySelector('.steps');
@@ -954,6 +960,7 @@
       catch(e){const ta=document.createElement('textarea');ta.value=url;document.body.append(ta);ta.select();const copied=document.execCommand('copy');ta.remove();toast(copied?`Link copied: ${what}.`:'Copy the address in your browser to share your day.');}
     });
     $('shareYourDay').addEventListener('click',()=>$('shareMyDay').click());
+    $('changeTownLink').addEventListener('click',()=>{townPicked=true;step(0);showDistance();});
     $('clearMyDay').addEventListener('click',()=>{
       state.saved.clear();persistSaved();
       qs('.save-pick').forEach(el=>{el.classList.remove('saved');el.textContent='♡ SAVE TO MY DAY';el.setAttribute('aria-pressed','false');});

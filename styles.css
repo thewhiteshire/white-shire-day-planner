@@ -826,3 +826,8 @@ h1,h2{letter-spacing:-1px;}
 .where-top .actions{margin-top:12px}
 #step0 .where-top .actions{display:flex;justify-content:stretch}
 #step0 .where-top .actions .primary-btn{width:100%}
+
+/* V28b: town shown on step two */
+#dayHeading .day-town{color:#f3ca32}
+.step-town-line{margin:-4px 0 14px;font-size:13px;color:#c9cfdb;text-align:center}
+.step-town-change{background:none;border:0;padding:0;margin-left:4px;color:#f3ca32;font:inherit;font-weight:700;text-decoration:underline;cursor:pointer}
