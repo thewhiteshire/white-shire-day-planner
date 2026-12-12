@@ -831,3 +831,15 @@ h1,h2{letter-spacing:-1px;}
 #dayHeading .day-town{color:#f3ca32}
 .step-town-line{margin:-4px 0 14px;font-size:13px;color:#c9cfdb;text-align:center}
 .step-town-change{background:none;border:0;padding:0;margin-left:4px;color:#f3ca32;font:inherit;font-weight:700;text-decoration:underline;cursor:pointer}
+
+/* V28c: "Watch how it works" video, same as the Quick Finder and My Yorkshire */
+.how-video-btn{display:inline-block;margin:14px 0 4px;border:1px solid #f3ca32;background:#f3ca32;color:#111b34;padding:9px 16px;border-radius:999px;font-size:13px;font-weight:800;letter-spacing:.5px;cursor:pointer}
+.how-video-btn:hover{background:#ffd84d}
+.how-video-btn[hidden]{display:none!important}
+.video-pop{position:fixed;inset:0;z-index:5000;background:#02091cd9;display:flex;align-items:center;justify-content:center;padding:14px}
+.video-pop[hidden]{display:none!important}
+.video-box{position:relative;background:#111931;border:2px solid #f3ca32;border-radius:16px;padding:16px 16px 18px;width:min(420px,94vw)}
+.video-box h3{margin:4px 36px 12px;text-align:center;color:#fff;font-size:17px}
+.video-box video{display:block;width:100%;max-height:74vh;aspect-ratio:9/16;object-fit:contain;background:#000;border-radius:10px}
+.video-x{position:absolute;top:10px;right:10px;width:32px;height:32px;border-radius:50%;border:1px solid #f3ca32;background:#111931;color:#f3ca32;font-size:16px;cursor:pointer}
+@media print{.how-video-btn,.video-pop{display:none!important}}

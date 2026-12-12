@@ -69,6 +69,7 @@
         <h1 id="heroTitle">Plan Your Day Out<br/><em>In Yorkshire</em></h1>
         <p>Not just a coffee and a market. Tell us what you fancy and we'll bring together a day worth making the journey for.</p>
         <div class="hero-points"><span>✦ Real local places</span><span>✦ First-hand guides</span><span>✦ No booking fee</span></div>
+        <button type="button" class="how-video-btn" id="howVideoBtn" hidden>▶ Watch how it works</button>
         <a class="text-link" id="townHubHeroLink" href="https://www.thewhiteshire.co.uk/town-hubs/pontefract" target="_blank" rel="noopener noreferrer">Explore the Pontefract Town Hub <span aria-hidden="true">↗</span></a>
       </div>
       <div class="hero-index" aria-hidden="true">01 / YOUR DAY OUT</div>
@@ -188,5 +189,13 @@
   </main>
   <footer class="site-footer"><div class="shell"><a class="footer-logo-link" href="https://www.thewhiteshire.co.uk" target="_blank" rel="noopener noreferrer" aria-label="The White Shire home"><img src="assets/the-white-shire-official-logo.jpg" alt="The White Shire" width="1734" height="371" loading="lazy" /></a><p>The White Rose County of Yorkshire · First-hand, independent, made by Mick &amp; Lyn.</p><div class="footer-links"><a href="https://www.thewhiteshire.co.uk" target="_blank" rel="noopener noreferrer">Visit The White Shire ↗</a><a href="https://www.thewhiteshire.co.uk/yorkshire-town-hubs" target="_blank" rel="noopener noreferrer">Yorkshire Town Hubs ↗</a></div><small>Ideas for your day out • Pick any, in any order • Always check opening times with each venue</small></div></footer>
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <div class="video-pop" id="videoPop" hidden role="dialog" aria-modal="true" aria-labelledby="videoTitle">
+    <div class="video-box">
+      <button type="button" class="video-x" id="videoClose" aria-label="Close">✕</button>
+      <h3 id="videoTitle">How the Day Planner works</h3>
+      <video id="videoPlayer" controls playsinline preload="none" poster="/assets/videos/how-it-works.jpg"></video>
+    </div>
+  </div>
+  <script src="/video.js" defer></script>
 </body>
 </html>
