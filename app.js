@@ -364,6 +364,15 @@
     add(`trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF`);
     return new Blob(parts,{type:'application/pdf'});
   }
+  // V36: anonymous use counts (event, town, date only) for the Monday summary.
+  function track(event){
+    try{
+      const body=JSON.stringify({event,town:townPicked?(state.town||''):''});
+      const url='https://www.thewhiteshire.co.uk/_functions/plannerTrack';
+      if(navigator.sendBeacon)navigator.sendBeacon(url,new Blob([body],{type:'text/plain'}));
+      else fetch(url,{method:'POST',body,mode:'no-cors',keepalive:true}).catch(()=>{});
+    }catch(e){}
+  }
   async function shareDayFile(kind){
     if(!state.saved.size){toast('Add something to your day first.');return;}
     try{
@@ -371,6 +380,7 @@
       const name=`My day in ${profile().name}`;
       const blob=kind==='pdf'?pictureToPdf(canvas):await new Promise(res=>canvas.toBlob(res,'image/png'));
       const file=new File([blob],`${name}.${kind==='pdf'?'pdf':'png'}`,{type:blob.type});
+      track(kind==='pdf'?'pdf':'picture');
       if(navigator.canShare&&navigator.canShare({files:[file]})){
         try{await navigator.share({files:[file],title:name});return;}catch(e){if(e.name==='AbortError')return;}
       }
@@ -509,6 +519,12 @@
     const noCharge=/\bfree (?:entry|admission|to visit)\b/i.test(tag);
     const schedule=allowedDays(notes,name,category);
     const servesFood=coffee||textServesFood(row.description);
+    // V36: rank fuller listings first. Opening times, an official website and a
+    // proper description lift a place; a thin, unchecked listing drops back.
+    const descLen=String(row.description||'').trim().length;
+    const hasHours=Boolean(plainText(row.openingHours)),hasWeb=Boolean(validURL(row.website));
+    let quality=(hasHours?1.5:0)+(hasWeb?1:0)+(descLen>=90?1:0);
+    if(!hasHours&&!hasWeb&&descLen<70)quality-=2.5;
     return {
       id:'cms-'+row.id,name,category:row.category||'Local place',area:row.address||profile().name,zone,
       detail:row.detail,website:validURL(row.website),address:row.address||'',postcode:row.postcode||'',
@@ -517,7 +533,8 @@
       caution:notes||'Opening days and admission have not been checked for your chosen date.',
       days:schedule,type,booking:admission,unconfirmedVenue:entertainment,routeBased:walkingRoute,
       longRecorded:walkingRoute,foodKind:coffee?'coffee':pub?'pub':null,servesFood,
-      hours:plainText(row.openingHours)
+      hours:plainText(row.openingHours),quality,
+      lat:Number.isFinite(row.lat)?row.lat:null,lng:Number.isFinite(row.lng)?row.lng:null
     };
   }
   function foodGroups(items,existing){
@@ -620,7 +637,7 @@
   }
   function scorePlace(p,requested){
     const matched=p.interests.filter(t=>requested.includes(t)).length;
-    let score=p.weight*.35+matched*4.5;
+    let score=p.weight*.35+matched*4.5+(p.quality||0);
     if(!matched)score-=4;
     if(['centre','castle','canal'].includes(p.zone))score+=1.6;
     if(state.who==='family'&&p.interests.includes('family'))score+=4.5;
@@ -685,7 +702,8 @@
     const def=ADD_KINDS.find(k=>k[0]===kind);if(!def)return [];
     const day=localDate(state.date).getDay();
     return DATA.items.filter(p=>!state.saved.has(p.id)&&inReach(p,day)&&!p.unconfirmedVenue&&def[3](p)&&!/visitor information centre|advertise here/i.test(p.name||''))
-      .sort((x,y)=>(typeof x.distanceMiles==='number'?x.distanceMiles:99)-(typeof y.distanceMiles==='number'?y.distanceMiles:99)||x.name.localeCompare(y.name,'en-GB'));
+      // V36: places with fuller details first (nearest first), then thin listings (nearest first).
+      .sort((x,y)=>((x.quality||0)<0)-((y.quality||0)<0)||(typeof x.distanceMiles==='number'?x.distanceMiles:99)-(typeof y.distanceMiles==='number'?y.distanceMiles:99)||x.name.localeCompare(y.name,'en-GB'));
   }
   function renderAddMore(){
     const box=$('addMore');if(!box)return;
@@ -850,6 +868,7 @@
       return {...p,name:recent.name||p.name,category:recent.category||p.category,
         blurb:recent.description||p.blurb,caution:recent.visitorNotes||p.caution,
         website:validURL(recent.website)||'',address:recent.address||p.address,postcode:recent.postcode||p.postcode,
+        lat:Number.isFinite(recent.lat)?recent.lat:(p.lat??null),lng:Number.isFinite(recent.lng)?recent.lng:(p.lng??null),
         // Opening times: the Wix openingHours field first; saved hours only while the listing's description still states them word for word.
         hours:plainText(recent.openingHours)||(p.hours&&(recent.description||'').includes(p.hours)?p.hours:'')};
     });
@@ -966,8 +985,9 @@
     }).join(''):'<li>No suggested places for this selection.</li>';
     $('mapPlaceCount').textContent=`${places.filter(x=>x.kind==='stop').length} suggested stop${places.filter(x=>x.kind==='stop').length===1?'':'s'}${places.some(x=>x.kind==='event')?` + ${places.filter(x=>x.kind==='event').length} event${places.filter(x=>x.kind==='event').length===1?'':'s'}`:''}`;
   }
-  function mapIcon(label,kind){
-    return L.divIcon({className:`locations-map-pin pin-${kind}`,html:`<span>${escapeHTML(label)}</span>`,iconSize:[31,31],iconAnchor:[15,15]});
+  function mapIcon(label,kind,dx=0,dy=0){
+    // V37: dx/dy shift a pin by screen pixels, so places at the same spot sit side by side at every zoom.
+    return L.divIcon({className:`locations-map-pin pin-${kind}`,html:`<span>${escapeHTML(label)}</span>`,iconSize:[31,31],iconAnchor:[15-dx,15-dy]});
   }
   function renderNoLocation(items,message=''){
     $('locationsWithoutPostcode').innerHTML=items.length?`<details open><summary>Not on the map: ${items.length} place${items.length===1?'':'s'} without a current postcode. Open each one in Google Maps:</summary><p>${escapeHTML(message||'These listings do not have a complete, usable postcode. Their location has not been guessed.')}</p>${items.map(p=>`<a href="${escapeHTML(locationSearch(p.name,p.address,p.postcode))}" target="_blank" rel="noopener noreferrer">${escapeHTML(p.name)} ↗</a>`).join('')}</details>`:'';
@@ -997,7 +1017,7 @@
     const current=++mapRevision;
     const planPicks=[...state.saved].map(pickById).filter(Boolean);
     const places=[
-      ...planPicks.map((p,i)=>({id:p.id,name:p.name,address:p.address||p.area||'',postcode:locationPostcode(p),
+      ...planPicks.map((p,i)=>({id:p.id,name:p.name,address:p.address||p.area||'',postcode:locationPostcode(p),lat:p.lat,lng:p.lng,
         detail:p.detail,kind:p.type==='break'?'food':'stop',label:String(i+1),heading:`STOP ${i+1} IN YOUR DAY`,anchor:`map-stop-${i+1}`,detailAnchor:`plan-${i+1}`,
         blurb:p.blurb,hours:p.hours,caution:p.type==='break'?'Check opening and food times with the venue.':(p.booking?'Admission or booking may be required.':'')})),
       ...(state.walks||[]).map((p,i)=>({name:p.name,address:p.address||p.area||'',postcode:locationPostcode(p),
@@ -1011,7 +1031,7 @@
     // V30: the other places that fit the chosen interests: pins only, each with a save button.
     const seenMore=new Set();
     const pool=[...(state.addKind?addCandidates(state.addKind):[]),...state.stops,...state.food,...state.pubs,...(state.more||[])].filter(p=>{if(!p||state.saved.has(p.id)||seenMore.has(p.id))return false;seenMore.add(p.id);return true;});
-    const more=pool.map(p=>({id:p.id,name:p.name,address:p.address||p.area||'',postcode:locationPostcode(p),
+    const more=pool.map(p=>({id:p.id,name:p.name,address:p.address||p.area||'',postcode:locationPostcode(p),lat:p.lat,lng:p.lng,
       detail:p.detail,kind:'more',label:'+',heading:isPub(p)?'ANOTHER PUB':p.type==='break'?'MORE FOOD & DRINK':'ANOTHER IDEA',
       blurb:p.blurb,hours:p.hours,caution:p.type==='break'?'Check opening and food times with the venue.':(p.booking?'Admission or booking may be required.':'')}));
     hide('locationsMapSection',!places.length);
@@ -1043,30 +1063,40 @@
       return;
     }
     try{
-      const payload={pins:await lookUpPins(linked.map(x=>x.postcode))};
+      // V37: each place gets its own pin. Its exact Wix position is used when it has one;
+      // otherwise its postcode. Places that still land on the same spot are fanned out a little.
+      const own=p=>Number.isFinite(p.lat)&&Number.isFinite(p.lng);
+      const payload={pins:await lookUpPins([...new Set(linked.filter(p=>!own(p)).map(x=>x.postcode))])};
       if(current!==mapRevision)return;
       const coords=new Map(payload.pins.filter(p=>Number.isFinite(p.lat)&&Number.isFinite(p.lng)).map(p=>[p.postcode,p]));
-      const unknown=linked.filter(p=>!coords.has(p.postcode)&&p.kind!=='more');
+      const ptFor=p=>own(p)?{lat:p.lat,lng:p.lng}:coords.get(p.postcode);
+      const unknown=linked.filter(p=>!ptFor(p)&&p.kind!=='more');
       renderNoLocation([...unlocated,...unknown]);
-      pinById.clear();
-      for(const p of linked){const pt=coords.get(p.postcode);if(p.id&&pt)pinById.set(p.id,[pt.lat,pt.lng]);}
-      const grouped=new Map();
+      const spots=new Map();
       for(const p of linked){
-        if(!coords.has(p.postcode))continue;
-        const arr=grouped.get(p.postcode)||[];arr.push(p);grouped.set(p.postcode,arr);
+        const pt=ptFor(p);if(!pt)continue;
+        const key=pt.lat.toFixed(5)+','+pt.lng.toFixed(5);
+        const arr=spots.get(key)||[];arr.push(p);spots.set(key,arr);
       }
+      pinById.clear();
       const bounds=[];
-      for(const [postcode,list] of grouped){
-        const point=coords.get(postcode);
-        const kinds=new Set(list.map(p=>p.kind).filter(k=>k!=='more'));
-        const kind=!kinds.size?'more':kinds.size===1?[...kinds][0]:'stop';
-        const nums=list.map(p=>p.label).filter(x=>/^\d+$/.test(x));
-        // V34: a shared pin shows the stop numbers it holds (e.g. 2·5), not a count that looks like a stop number.
-        const label=list.length===1?list[0].label:nums.length?(nums.length<=2?nums.join('·'):nums[0]+'…'):list.some(p=>p.label==='✦')?'✦':'+';
-        const moreOnly=kind==='more';
-        L.marker([point.lat,point.lng],{icon:mapIcon(label,kind),title:list.map(p=>p.name).join(', '),zIndexOffset:moreOnly?-500:0})
-          .bindPopup(markerPopup(list),{maxWidth:300}).addTo(activeMapPins);
-        bounds.push([point.lat,point.lng]);
+      for(const list of spots.values()){
+        const base=ptFor(list[0]);
+        // Saved stops first, so they sit on the true spot and the + pins fan round them.
+        list.sort((a,b)=>(a.kind==='more')-(b.kind==='more'));
+        list.forEach((p,k)=>{
+          const lat=base.lat,lng=base.lng;
+          let dx=0,dy=0;
+          if(list.length>1&&k>0){
+            const n=list.length-1,ang=2*Math.PI*(k-1)/n-Math.PI/2,r=n>6?40:30;
+            dx=Math.round(r*Math.cos(ang));dy=Math.round(r*Math.sin(ang));
+          }
+          if(p.id)pinById.set(p.id,[lat,lng]);
+          const moreOnly=p.kind==='more';
+          L.marker([lat,lng],{icon:mapIcon(p.label,p.kind,dx,dy),title:p.name,zIndexOffset:moreOnly?-500:0})
+            .bindPopup(markerPopup([p]),{maxWidth:300}).addTo(activeMapPins);
+          bounds.push([lat,lng]);
+        });
       }
       if(keepView){}
       else if(bounds.length===1)activeMap.setView(bounds[0],14);
@@ -1074,10 +1104,10 @@
       drawOrderLine();
       renderYourDay();
       renderPlanList();
-      const shown=linked.filter(p=>p.kind!=='more'&&coords.has(p.postcode)).length;
-      const moreShown=more.filter(p=>p.postcode&&coords.has(p.postcode)).length;
-      const shared=[...grouped.values()].some(list=>list.length>1);
-      $('locationsMapStatus').textContent=shown?`${shown} of ${places.length} places shown. Tap a pin for details. Pins mark the postcode area, not the exact entrance.${shared?' A pin showing two numbers (like 2·5) holds more than one stop at the same postcode.':''}${shown<places.length?' Places without a full postcode are listed just below, each with its own map link.':''}`:"These places don't have map positions yet. Use the MAP link on each one above.";
+      const shown=linked.filter(p=>p.kind!=='more'&&ptFor(p)).length;
+      const moreShown=more.filter(p=>p.postcode&&ptFor(p)).length;
+      const shared=false;
+      $('locationsMapStatus').textContent=shown?`${shown} of ${places.length} places shown. Tap a pin for details. Places at the same spot sit side by side, each with its own pin.${shared?' A pin showing two numbers (like 2·5) holds more than one stop at the same postcode.':''}${shown<places.length?' Places without a full postcode are listed just below, each with its own map link.':''}`:"These places don't have map positions yet. Use the MAP link on each one above.";
       if(moreShown)$('locationsMapStatus').textContent+=` The + pins are ${moreShown} more place${moreShown===1?'':'s'} for your choices: tap one to save it to your day.`;
     }catch(error){
       if(current!==mapRevision)return;
@@ -1099,6 +1129,7 @@
       state.addKind='';state.addShowAll=false;
       fillYourDay();
       renderResults();
+      track(state.interests.has('pubs')?'pubcrawl':'build');
     }finally{working=false;$('buildPlan').disabled=false;}
   }
   // V34: the card for one place in your day.
@@ -1384,5 +1415,5 @@
     else if(Object.hasOwn(TOWNS,requested)){step(1,false);refreshCMS(state.date);}
     if('serviceWorker' in navigator && location.protocol==='https:')navigator.serviceWorker.register('/sw.js').catch(()=>{});
   }
-  init().catch(err=>{console.error('The town planner could not start',err);$('townPickerNote').textContent='The planner could not load. Please refresh and try again.';});
+  init().then(()=>track('visit')).catch(err=>{console.error('The town planner could not start',err);$('townPickerNote').textContent='The planner could not load. Please refresh and try again.';});
 })();

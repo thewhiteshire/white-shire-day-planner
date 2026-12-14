@@ -91,6 +91,11 @@ function milesBetween(aLat,aLng,bLat,bLng){
   const h=Math.sin(dLat/2)**2+Math.cos(aLat*rad)*Math.cos(bLat*rad)*Math.sin(dLng/2)**2;
   return 2*3958.8*Math.asin(Math.sqrt(h));
 }
+// V37: a listing's own map position from Wix, when it is a sensible Yorkshire-area point.
+function ukPoint(lat,lng){
+  const a=Number(lat),b=Number(lng);
+  return Number.isFinite(a)&&Number.isFinite(b)&&a>53&&a<55&&b>-3&&b<0.5?{lat:Math.round(a*1e6)/1e6,lng:Math.round(b*1e6)/1e6}:{};
+}
 function listing(row,town){
   const d=row?.data||{};
   const slug=str(d.listingSlug,150);
@@ -98,7 +103,7 @@ function listing(row,town){
   if(d.status!=='ACTIVE'||d.townId!==town.id||!path||/advertise\s+here/i.test(d.name||''))return null;
   if(town.key==='pontefract'&&(/butter\s*cross/i.test(d.name||'')||/buttercross/i.test(path)))return null;
   const name=str(d.name||d.title,140);if(!name)return null;
-  return {townKey:town.key,townName:town.name,townMiles:typeof town.miles==='number'?town.miles:0,id:str(row.id||d._id,80),detail:path,name,category:str(d.category,100),description:sentenceText(d.description,600),openingHours:text(d.openingHours,300),visitorNotes:text(d.visitorInformationText,600),website:safeExternal(d.website),address:str(d.address,200),postcode:str(d.postcode,18),onlineCheckStatus:str(d.onlineCheckStatus,40)};
+  return {townKey:town.key,townName:town.name,townMiles:typeof town.miles==='number'?town.miles:0,id:str(row.id||d._id,80),detail:path,name,category:str(d.category,100),description:sentenceText(d.description,600),openingHours:text(d.openingHours,300),visitorNotes:text(d.visitorInformationText,600),website:safeExternal(d.website),address:str(d.address,200),postcode:str(d.postcode,18),onlineCheckStatus:str(d.onlineCheckStatus,40),...ukPoint(d.latitude,d.longitude)};
 }
 function event(row,selectedDate,town){
   const d=row?.data||{};
