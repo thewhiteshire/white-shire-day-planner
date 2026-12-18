@@ -45,10 +45,18 @@ function validDate(val){
   const delta=(d.getTime()-new Date(today+'T12:00:00Z').getTime())/86400000;
   return delta>=0&&delta<=366;
 }
+// V38 (18 Dec 2026): NO ROW CAP. The owner's rule is no fixed row limits on any Wix read
+// (a 3,000-row cap broke the Quick Finder on 18 Dec). Each query is read to its reported
+// total, 1,000 rows per call (Wix's maximum, so fewer Cloudflare sub-requests), in a fixed
+// _id order so pages never skip or repeat rows. The only stop is 20,000 rows: the whole
+// Wix database limit, which one query can never reach. maxPages is ignored (kept so the
+// existing calls do not change).
+const WIX_PAGE=1000;
+const WIX_DATABASE_LIMIT=20000;
 async function wixQuery(env,collection,filter=null,maxPages=20){
   const found=[];
-  for(let page=0;page<maxPages;page++){
-    const query={paging:{limit:PAGE_SIZE,offset:page*PAGE_SIZE}};
+  for(let page=0;page*WIX_PAGE<WIX_DATABASE_LIMIT;page++){
+    const query={sort:[{fieldName:'_id',order:'ASC'}],paging:{limit:WIX_PAGE,offset:page*WIX_PAGE}};
     if(filter)query.filter=filter;
     const res=await fetch(WIX_ENDPOINT,{
       method:'POST',headers:{'Content-Type':'application/json','Authorization':env.WIX_API_KEY,'wix-site-id':env.WIX_SITE_ID||SITE_ID},
@@ -59,9 +67,12 @@ async function wixQuery(env,collection,filter=null,maxPages=20){
     const body=await res.json();
     if(!Array.isArray(body.dataItems))throw Error('Unexpected Wix CMS query response');
     found.push(...body.dataItems);
-    if(body.dataItems.length<PAGE_SIZE||found.length >= (body.pagingMetadata?.total||Infinity))return found;
+    const total=Number(body.pagingMetadata?.total);
+    // A short page before the reported total is an incomplete read, not the end.
+    if(body.dataItems.length<WIX_PAGE&&Number.isFinite(total)&&found.length<total)throw Error('Wix CMS incomplete page for '+collection);
+    if(body.dataItems.length<WIX_PAGE||found.length>=(Number.isFinite(total)?total:Infinity))return found;
   }
-  throw Error('Wix CMS collection exceeded query page limit');
+  throw Error('Wix CMS query passed the whole database limit');
 }
 function hub(row){
   const d=row?.data||{},slug=str(d.slug,120).toLowerCase(),name=str(d.name,110);
