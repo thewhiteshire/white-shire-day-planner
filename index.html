@@ -70,7 +70,7 @@
         <p>Not just a coffee and a market. Tell us what you fancy and we'll bring together a day worth making the journey for.</p>
         <div class="hero-points"><span>✦ Real local places</span><span>✦ First-hand guides</span><span>✦ No booking fee</span></div>
         <button type="button" class="how-video-btn" id="howVideoBtn" hidden>▶ Watch how it works</button>
-        <a class="text-link" id="townHubHeroLink" href="https://www.thewhiteshire.co.uk/town-hubs/pontefract" target="_blank" rel="noopener noreferrer">Explore the Pontefract Town Hub <span aria-hidden="true">↗</span></a>
+        <a class="text-link" id="townHubHeroLink" href="https://www.thewhiteshire.co.uk/yorkshire-town-hubs" target="_blank" rel="noopener noreferrer">Explore our Yorkshire Town Hubs <span aria-hidden="true">↗</span></a>
       </div>
       <div class="hero-index" aria-hidden="true">01 / YOUR DAY OUT</div>
     </section>
@@ -100,29 +100,15 @@
         <section class="step-panel" id="step0" aria-labelledby="placeHeading">
           <div class="section-kicker">STEP ONE / THE WHERE</div>
           <h2 id="placeHeading">Where shall we go?</h2>
-          <p class="muted intro" id="townIntro">Choose a town to see its real local places, cafés and activities.</p>
+          <p class="muted intro" id="townIntro">Loading towns…</p>
           <div class="where-top"><div class="question-label">LOOK WITHIN <span>How far from the town centre?</span></div>
           <div class="radius-options" role="group" aria-label="Look within"><button type="button" class="radius active" data-radius="2" aria-pressed="true">2 miles</button><button type="button" class="radius" data-radius="5" aria-pressed="false">5 miles</button><button type="button" class="radius" data-radius="10" aria-pressed="false">10 miles</button></div>
           <p class="muted town-picker-note hidden" id="townPickerNote"></p>
-          <div class="actions"><button id="placeNext" class="primary-btn" type="button">LET'S PLAN PONTEFRACT <span aria-hidden="true">→</span></button></div></div>
+          <div class="actions"><button id="placeNext" class="primary-btn" type="button">LET'S PLAN <span aria-hidden="true">→</span></button></div></div>
           <div class="town-search-row"><input id="townSearch" type="search" placeholder="Search towns — try Ilkley" aria-label="Search towns" autocomplete="off"><button id="nearestTown" type="button" class="outline-btn small-btn">NEAREST TOWN TO ME</button></div>
           <p id="townSearchNote" class="muted hidden" role="status"></p>
           <div class="town-options" id="townOptions" role="group" aria-label="Choose your Yorkshire town">
-            <button type="button" class="town-card town-choice selected" data-town="pontefract" aria-pressed="true">
-              <span class="town-card-crest" aria-hidden="true">✦</span>
-              <span class="town-choice-copy"><span class="tiny-heading">WEST YORKSHIRE</span><strong class="town-choice-title">Pontefract</strong><span class="town-choice-desc">Castle ruins, liquorice history, local gardens and a lively town centre.</span></span>
-              <span class="selected-check" aria-hidden="true">✓</span>
-            </button>
-            <button type="button" class="town-card town-choice" data-town="skipton" aria-pressed="false">
-              <span class="town-card-crest" aria-hidden="true">✦</span>
-              <span class="town-choice-copy"><span class="tiny-heading">NORTH YORKSHIRE</span><strong class="town-choice-title">Skipton</strong><span class="town-choice-desc">Medieval castle, canalside, independent cafés and woodland walks.</span></span>
-              <span class="selected-check" aria-hidden="true">✓</span>
-            </button>
-            <button type="button" class="town-card town-choice" data-town="settle" aria-pressed="false">
-              <span class="town-card-crest" aria-hidden="true">✦</span>
-              <span class="town-choice-copy"><span class="tiny-heading">NORTH YORKSHIRE</span><strong class="town-choice-title">Settle</strong><span class="town-choice-desc">Tuesday market, limestone scenery, coffee shops and scenic railway.</span></span>
-              <span class="selected-check" aria-hidden="true">✓</span>
-            </button>
+            <p class="muted town-loading" role="status">Loading towns…</p>
           </div>
           
         </section>
@@ -157,15 +143,15 @@
         </section>
       </div>
       <section class="result hidden" id="result" aria-live="polite" aria-labelledby="planHeading">
-        <div class="result-heading"><div><div class="section-kicker">BUILT AROUND YOUR CHOICES</div><h2 id="planHeading">A day in <em>Pontefract.</em></h2><p id="planSub" class="muted"></p><div class="result-radius"><span>LOOK WITHIN</span><div class="radius-options" role="group" aria-label="Look within"><button type="button" class="radius active" data-radius="2" aria-pressed="true">2 miles</button><button type="button" class="radius" data-radius="5" aria-pressed="false">5 miles</button><button type="button" class="radius" data-radius="10" aria-pressed="false">10 miles</button></div></div></div><span class="result-seal">MADE FOR<br/><b>YOU</b><span>✦</span></span></div>
-        <div class="summary-cards"><div><small>DESTINATION</small><strong id="summaryTown">Pontefract</strong></div><div><small>DATE</small><strong id="summaryDate">—</strong></div><div><small>THE FEEL</small><strong id="summaryFeel">—</strong></div></div>
+        <div class="result-heading"><div><div class="section-kicker">BUILT AROUND YOUR CHOICES</div><h2 id="planHeading">A day in <em>Yorkshire.</em></h2><p id="planSub" class="muted"></p><div class="result-radius"><span>LOOK WITHIN</span><div class="radius-options" role="group" aria-label="Look within"><button type="button" class="radius active" data-radius="2" aria-pressed="true">2 miles</button><button type="button" class="radius" data-radius="5" aria-pressed="false">5 miles</button><button type="button" class="radius" data-radius="10" aria-pressed="false">10 miles</button></div></div></div><span class="result-seal">MADE FOR<br/><b>YOU</b><span>✦</span></span></div>
+        <div class="summary-cards"><div><small>DESTINATION</small><strong id="summaryTown">—</strong></div><div><small>DATE</small><strong id="summaryDate">—</strong></div><div><small>THE FEEL</small><strong id="summaryFeel">—</strong></div></div>
         <div class="plan-intro"><div class="plan-intro-mark">✦</div><div><h3>Good options for your day — pick what suits you.</h3><p id="planIntroCopy">Pick whatever appeals, in any order, and change your mind as you go.</p></div></div>
         <div id="myDayBar" class="my-day-bar hidden"><strong>MY DAY</strong><span id="myDayCount">0 saved</span><span id="myDayNames"></span><button id="shareMyDay" class="outline-btn small-btn" type="button">SHARE AS A PICTURE</button><button id="clearMyDay" class="outline-btn small-btn" type="button">CLEAR</button></div>
         <div class="timeline-title"><h3>YOUR DAY, IN YOUR ORDER</h3><span>Move places up or down, remove what you don't want, add more from the ＋ pins on the map</span></div>
         <p id="partialNote" class="partial-note hidden" role="status"></p>
         <div class="timeline" id="timeline"></div>
         <section id="addMore" class="add-more" aria-label="Add more places to your day"></section>
-        <section id="yourDay" class="your-day hidden" aria-labelledby="yourDayHeading"><div class="section-kicker">YOUR PLAN</div><h3 id="yourDayHeading">Your day in <span id="yourDayTown">Pontefract</span></h3><p class="your-day-intro">Our suggestions plus anything you add from the map. Drag ⋮⋮ to change the order, or remove with ✕. Distances are straight lines between postcodes, not walking routes. No set times.</p><div id="yourDayGroups" class="your-day-groups"></div><div class="your-day-share"><button id="shareYourDay" class="primary-btn" type="button">SHARE AS A PICTURE</button><button id="pdfYourDay" class="outline-btn" type="button">SAVE AS PDF</button></div></section>
+        <section id="yourDay" class="your-day hidden" aria-labelledby="yourDayHeading"><div class="section-kicker">YOUR PLAN</div><h3 id="yourDayHeading">Your day in <span id="yourDayTown">Yorkshire</span></h3><p class="your-day-intro">Our suggestions plus anything you add from the map. Drag ⋮⋮ to change the order, or remove with ✕. Distances are straight lines between postcodes, not walking routes. No set times.</p><div id="yourDayGroups" class="your-day-groups"></div><div class="your-day-share"><button id="shareYourDay" class="primary-btn" type="button">SHARE AS A PICTURE</button><button id="pdfYourDay" class="outline-btn" type="button">SAVE AS PDF</button></div></section>
         <section id="foodIdeas" class="food-ideas hidden" aria-labelledby="foodIdeasHeading"><div class="timeline-title"><h3 id="foodIdeasHeading">COFFEE, FOOD &amp; A PINT</h3><span>For whenever you fancy a break</span></div><div class="timeline" id="foodItems"></div></section>
         <section id="pubIdeas" class="food-ideas hidden" aria-labelledby="pubIdeasHeading"><div class="timeline-title"><h3 id="pubIdeasHeading">PUBS FOR A PINT</h3><span>Check opening times with the pub</span></div><div class="timeline" id="pubItems"></div></section>
         <section id="walkAlternative" class="walk-alternative hidden" aria-label="Optional longer recorded walking route"></section>
@@ -182,14 +168,14 @@
             <ol id="mapPlaceList" class="map-place-list"></ol>
           </section>
         </section>
-        <section id="entertainmentVenues" class="dated-events hidden" aria-label="Entertainment venues in Pontefract"><div class="section-kicker">EXPLORE LOCAL ENTERTAINMENT</div><h3 id="entertainmentTownTitle">Entertainment venues in Pontefract</h3><p>These are places to explore, not confirmed performances on your chosen date. Check each venue for its programme and availability.</p><div id="entertainmentVenueItems"></div></section>
+        <section id="entertainmentVenues" class="dated-events hidden" aria-label="Entertainment venues"><div class="section-kicker">EXPLORE LOCAL ENTERTAINMENT</div><h3 id="entertainmentTownTitle">Entertainment venues</h3><p>These are places to explore, not confirmed performances on your chosen date. Check each venue for its programme and availability.</p><div id="entertainmentVenueItems"></div></section>
         <section id="datedEvents" class="dated-events hidden" aria-label="Events on your selected date"><div class="section-kicker">A LITTLE EXTRA IF YOU FANCY IT</div><h3>Looking for something happening that day?</h3><div id="eventItems"></div><p>These are recorded events from The White Shire, not a live ticket or availability check. Always confirm the actual session and availability before changing your plans.</p></section>
         <div class="events-more">Looking for live events? <a href="https://www.thewhiteshire.co.uk/whats-on-in-yorkshire1" target="_blank" rel="noopener noreferrer">Browse The White Shire What's On ↗</a></div>
         <div class="checks-card"><h3>Before you set off</h3><p>Always check the official venue or organiser for current opening times, booking, prices and closures. Some indoor attractions and activities need advance booking. Our date suggestions are based on the recorded information, not live availability.</p><p class="snapshot">SOURCE: <span id="sourceLabel">Saved listing selection</span> · <span id="snapshotDate"></span></p></div>
         
         <div class="result-buttons"><a id="directionsLink" class="primary-btn" target="_blank" rel="noopener noreferrer" href="https://www.google.com/maps" >TOWN MAP &amp; FULL DIRECTORY ↗</a><button id="sharePlan" class="outline-btn" type="button">SHARE AS A PICTURE</button><button id="printPlan" class="outline-btn" type="button">PRINT THESE IDEAS ⎙</button></div>
         <button class="edit-plan" id="editPlan" type="button">← CHANGE YOUR CHOICES</button>
-        <div class="bottom-cta"><div><span>THERE'S MORE TO <span id="townCtaName">PONTEFRACT</span></span><h3>Explore the whole Town Hub.</h3><p>More places, local information, walks and discoveries from The White Shire.</p></div><a id="townHubResultLink" href="https://www.thewhiteshire.co.uk/town-hubs/pontefract" target="_blank" rel="noopener noreferrer">EXPLORE PONTEFRACT ↗</a></div>
+        <div class="bottom-cta"><div><span>THERE'S MORE TO <span id="townCtaName">YORKSHIRE</span></span><h3>Explore the whole Town Hub.</h3><p>More places, local information, walks and discoveries from The White Shire.</p></div><a id="townHubResultLink" href="https://www.thewhiteshire.co.uk/yorkshire-town-hubs" target="_blank" rel="noopener noreferrer">EXPLORE THE TOWN HUBS ↗</a></div>
       </section>
     </div>
   </main>

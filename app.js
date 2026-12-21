@@ -31,7 +31,7 @@
   const responseCache=new Map();
   const CACHE_MS=15*60*1000;
   let townPicked=false; // V28: LET'S PLAN only works once a town has been chosen
-  const state={town:'pontefract',step:0,interests:new Set(),duration:'half',who:'adults',date:'',free:false,foodType:'any',foodVenue:'auto',stops:[],food:[],pubs:[],more:[],removed:new Set(),userAdded:new Set(),radius:2,saved:new Set()};
+  const state={town:'',step:0,interests:new Set(),duration:'half',who:'adults',date:'',free:false,foodType:'any',foodVenue:'auto',stops:[],food:[],pubs:[],more:[],removed:new Set(),userAdded:new Set(),radius:2,saved:new Set()};
   let DATA, ORIGINAL_ITEMS, ORIGINAL_EVENTS, foodOptions, entertainmentVenues;
   let liveMode=false,working=false,eventsAvailable=true;
   let activeMap=null,activeMapPins=null,mapRevision=0,linkedFoodVenue=null;
@@ -797,14 +797,15 @@
       let start=address.replace(/^\s*(?:walk\s+)?(?:start(?:s|ing)?(?:\s+(?:at|area|point))?|access and parking)\s*:?\s*/i,'');
       start=start.split(/;|\s\/\s|,\s*(?:see|finish|then)\b/i)[0].replace(/\([^)]*\)/g,'').replace(/\b(starting area|start(?:ing)? point)\b/gi,'').replace(/\s{2,}/g,' ').replace(/[\s,]+$/,'').trim();
       if(start&&start.toLowerCase()!==profile().name.toLowerCase()){
-        const pc=(postcode||'').trim();
+        const pc=fmtPostcode(postcode);
         const full=/^[A-Z]{1,2}\d[A-Z\d]?\s*\d[A-Z]{2}$/i.test(pc);
         const hasPc=pc&&start.replace(/\s/g,'').toUpperCase().includes(pc.replace(/\s/g,'').toUpperCase());
         const town=start.includes(',')||new RegExp('\\b'+profile().name+'\\b','i').test(start)?'':profile().name;
         return [start,town,full&&!hasPc&&!finishElsewhere?pc:'','UK'].filter(Boolean).join(', ');
       }
     }
-    return [name,address,postcode,profile().name,'UK'].filter(Boolean).join(', ');
+    const pc=fmtPostcode(postcode),inAddress=pc&&String(address||'').replace(/\s+/g,'').toUpperCase().includes(pc.replace(/\s+/g,''));
+    return [name,address,inAddress?'':pc,profile().name,'UK'].filter(Boolean).join(', ');
   }
   function locationSearch(name,address,postcode){
     return 'https://www.google.com/maps/search/?'+new URLSearchParams({api:'1',query:locationQuery(name,address,postcode)});
@@ -814,11 +815,16 @@
     return 'https://www.google.com/maps/dir/?'+new URLSearchParams({api:'1',destination:locationQuery(name,address,postcode)});
   }
   // Full address for pins and the map list: street address, town and postcode, only from the listing itself.
+  // V38: postcodes are compared without spaces but always shown and searched as "WF8 1QH".
+  function fmtPostcode(value){
+    const pc=String(value||'').replace(/\s+/g,'').toUpperCase();
+    return /^(GIR0AA|[A-Z]{1,2}\d[A-Z\d]?\d[A-Z]{2})$/.test(pc)?pc.slice(0,-3)+' '+pc.slice(-3):String(value||'').trim();
+  }
   function fullAddress(address,postcode){
     const town=profile().name,parts=[String(address||'').trim()].filter(Boolean);
     if(!parts.some(x=>x.toLowerCase().includes(town.toLowerCase())))parts.push(town);
     const pc=String(postcode||'').replace(/\s+/g,'').toUpperCase();
-    if(pc&&!parts.join(' ').replace(/\s+/g,'').toUpperCase().includes(pc))parts.push(pc.slice(0,-3)+' '+pc.slice(-3));
+    if(pc&&!parts.join(' ').replace(/\s+/g,'').toUpperCase().includes(pc))parts.push(fmtPostcode(pc));
     return parts.join(', ');
   }
   function showFeedStatus(message,isLive){
@@ -954,7 +960,7 @@
       return `<div class="map-popup-place"><span class="map-popup-type">${escapeHTML(heading)}</span>
         <strong>${escapeHTML(p.name)}</strong>
         <small>${escapeHTML(fullAddress(p.address,p.postcode))}</small>
-        <small>Pin marks the postcode area, not the exact entrance.</small>
+        <small>${p.exact?'Pin marks the place itself.':'Pin marks the postcode area, not the exact entrance.'}</small>
         ${p.blurb?`<p>${escapeHTML(p.blurb)}</p>`:''}
         ${p.caution?`<small>${escapeHTML(p.caution)}</small>`:''}
         ${p.hours?`<small>Opening times: ${escapeHTML(p.hours)}</small>`:''}
@@ -994,7 +1000,9 @@
   }
   // V31: the postcode service takes at most 35 postcodes a request, so look them up in groups.
   async function lookUpPins(postcodes){
-    const list=[...new Set(postcodes)],groups=[];
+    const list=[...new Set(postcodes)].filter(Boolean),groups=[];
+    // V38: nothing to look up (every place already has its exact position) is not a failure.
+    if(!list.length)return [];
     for(let i=0;i<list.length;i+=35)groups.push(list.slice(i,i+35));
     const replies=await Promise.all(groups.map(group=>fetch('/api/postcode-pins',{
       method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json'},
@@ -1036,7 +1044,8 @@
       blurb:p.blurb,hours:p.hours,caution:p.type==='break'?'Check opening and food times with the venue.':(p.booking?'Admission or booking may be required.':'')}));
     hide('locationsMapSection',!places.length);
     if(!places.length)return;
-    const linked=[...places,...more].filter(p=>p.postcode),unlocated=places.filter(p=>!p.postcode);
+    const own=p=>Number.isFinite(p.lat)&&Number.isFinite(p.lng);
+    const linked=[...places,...more].filter(p=>p.postcode||own(p)),unlocated=places.filter(p=>!p.postcode&&!own(p));
     renderNoLocation(unlocated);
     $('locationsMapStatus').textContent='Loading the map…';
     if(typeof window.L==='undefined'){
@@ -1065,11 +1074,15 @@
     try{
       // V37: each place gets its own pin. Its exact Wix position is used when it has one;
       // otherwise its postcode. Places that still land on the same spot are fanned out a little.
-      const own=p=>Number.isFinite(p.lat)&&Number.isFinite(p.lng);
-      const payload={pins:await lookUpPins([...new Set(linked.filter(p=>!own(p)).map(x=>x.postcode))])};
+      // V38: a failed postcode lookup no longer wipes the map. Places with an exact Wix position
+      // keep their pins; only the postcode-only places drop to the list below the map.
+      let lookupFailed=false;
+      const pins=await lookUpPins(linked.filter(p=>!own(p)).map(x=>x.postcode)).catch(()=>{lookupFailed=true;return [];});
       if(current!==mapRevision)return;
-      const coords=new Map(payload.pins.filter(p=>Number.isFinite(p.lat)&&Number.isFinite(p.lng)).map(p=>[p.postcode,p]));
-      const ptFor=p=>own(p)?{lat:p.lat,lng:p.lng}:coords.get(p.postcode);
+      const key=pc=>String(pc||'').replace(/\s+/g,'').toUpperCase();
+      const coords=new Map(pins.filter(p=>Number.isFinite(p.lat)&&Number.isFinite(p.lng)).map(p=>[key(p.postcode),p]));
+      const ptFor=p=>own(p)?{lat:p.lat,lng:p.lng}:coords.get(key(p.postcode));
+      for(const p of linked)p.exact=own(p);
       const unknown=linked.filter(p=>!ptFor(p)&&p.kind!=='more');
       renderNoLocation([...unlocated,...unknown]);
       const spots=new Map();
@@ -1105,9 +1118,10 @@
       renderYourDay();
       renderPlanList();
       const shown=linked.filter(p=>p.kind!=='more'&&ptFor(p)).length;
-      const moreShown=more.filter(p=>p.postcode&&ptFor(p)).length;
+      const moreShown=more.filter(p=>ptFor(p)).length;
       const shared=false;
       $('locationsMapStatus').textContent=shown?`${shown} of ${places.length} places shown. Tap a pin for details. Places at the same spot sit side by side, each with its own pin.${shared?' A pin showing two numbers (like 2·5) holds more than one stop at the same postcode.':''}${shown<places.length?' Places without a full postcode are listed just below, each with its own map link.':''}`:"These places don't have map positions yet. Use the MAP link on each one above.";
+      if(lookupFailed&&shown<places.length)$('locationsMapStatus').textContent+=' Some postcode positions could not be loaded just now.';
       if(moreShown)$('locationsMapStatus').textContent+=` The + pins are ${moreShown} more place${moreShown===1?'':'s'} for your choices: tap one to save it to your day.`;
     }catch(error){
       if(current!==mapRevision)return;

@@ -921,3 +921,4 @@ h1,h2{letter-spacing:-1px;}
 .add-more-btn{margin-top:10px;width:100%;border:1px solid #f3ca32;background:transparent;color:#f3ca32;border-radius:5px;padding:10px;font-weight:800;cursor:pointer}
 .add-note{margin:10px 0 0;font-size:12px;color:#aab3c4}
 @media print{.add-more{display:none!important}}
+.town-loading{grid-column:1/-1;text-align:center;margin:12px 0}
