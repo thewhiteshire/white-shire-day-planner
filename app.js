@@ -34,6 +34,11 @@
   const state={town:'',step:0,interests:new Set(),duration:'half',who:'adults',date:'',free:false,foodType:'any',foodVenue:'auto',stops:[],food:[],pubs:[],more:[],removed:new Set(),userAdded:new Set(),radius:2,saved:new Set()};
   let DATA, ORIGINAL_ITEMS, ORIGINAL_EVENTS, foodOptions, entertainmentVenues;
   let liveMode=false,working=false,eventsAvailable=true;
+  // V39 (23 Dec 2026): until the live listings for the chosen town have loaded
+  // (or failed), nothing may claim there are no cafés or pubs. A town that only
+  // exists in Wix starts with an empty saved list, so the old hint said
+  // "We don't have any cafés and pubs listed yet" while they were still loading.
+  let liveSettled=false,liveFailed=false;
   let activeMap=null,activeMapPins=null,mapRevision=0,linkedFoodVenue=null;
   const profile = () => TOWNS[state.town];
   const isButtercross = p => p && (/butter\s*cross/i.test(p.name||'') || /buttercross/i.test(p.detail||'') || p.id==='buttercross');
@@ -568,7 +573,7 @@
     ORIGINAL_EVENTS=DATA.events.map(x=>({...x}));
     foodOptions=foodGroups(DATA.items,town.foodOptions);
     entertainmentVenues=town.entertainmentVenues;
-    liveMode=false;
+    liveMode=false;liveSettled=false;liveFailed=false;
     state.stops=[];
     // Saved picks belong to one town only; a new town starts with none.
     if(changed&&!initial){state.saved.clear();persistSaved();updateMyDay();}
@@ -630,7 +635,10 @@
     }
     const kind={any:'cafés and pubs',coffee:'cafés',pub:'pubs serving food',sitdown:'places for a sit-down meal'}[type]||'places to eat';
     const hint=$('foodHint');
-    if(hint)hint.textContent=listed?`${listed} ${kind} listed in ${profile().name}. Pick one, or let us suggest a few.`:`We don't have any ${kind} listed in ${profile().name} yet. Try another food choice.`;
+    if(hint)hint.textContent=!liveSettled?`Loading ${kind} in ${profile().name}…`
+      :listed?`${listed} ${kind} listed in ${profile().name}. Pick one, or let us suggest a few.`
+      :liveFailed?`We couldn't load the latest ${kind} in ${profile().name} just now. Please try again in a moment.`
+      :`We don't have any ${kind} listed in ${profile().name} yet. Try another food choice.`;
     select.value=(foodOptions[type]||[]).includes(last)?last:'auto';
     state.foodType=type;
     state.foodVenue=select.value;
@@ -891,6 +899,7 @@
     // A venue named in a shared link may only exist in the live listings, so keep it until they load.
     const remembered=state.foodVenue!=='auto'?state.foodVenue:(linkedFoodVenue||'auto');
     linkedFoodVenue=null;
+    liveSettled=true;liveFailed=false;
     updateFoodChoices();
     if((foodOptions[state.foodType]||[]).includes(remembered)){
       $('foodVenue').value=remembered;state.foodVenue=remembered;
@@ -924,12 +933,13 @@
     }catch(error){
       if(state.town!==key)return;
       const town=profile();
-      liveMode=false;
+      liveMode=false;liveSettled=true;liveFailed=true;
       DATA.items=ORIGINAL_ITEMS.map(x=>({...x}));
       DATA.events=ORIGINAL_EVENTS.map(x=>({...x}));
       eventsAvailable=false;
       entertainmentVenues=town.entertainmentVenues;
       DATA.snapshotDate=town.data.snapshotDate;
+      updateFoodChoices();
       showFeedStatus(ORIGINAL_ITEMS.length?`We couldn't load the latest ${town.name} listings just now, so these ideas come from our saved list and may be out of date. Check with each venue before you go.`:`We couldn't load the latest ${town.name} listings just now. Please try again in a moment.`,false);
     }
   }
@@ -1260,8 +1270,12 @@
   }
   async function init(){
     const q=new URLSearchParams(window.location.search);
-    await discoverTowns();
     const requested=q.get('town');
+    // V39: read ?town= straight away. A town already in the saved list is shown
+    // at once; a Wix-only town keeps the neutral "Loading towns…" start until
+    // the town list arrives. No other town is ever shown in the meantime.
+    if(Object.hasOwn(TOWNS,requested))chooseTown(requested,true);
+    await discoverTowns();
     townPicked=Object.hasOwn(TOWNS,requested)||q.has('interests');
     const initial=Object.hasOwn(TOWNS,requested)?requested:(Object.hasOwn(TOWNS,'pontefract')?'pontefract':Object.keys(TOWNS)[0]);
     chooseTown(initial,true);
