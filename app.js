@@ -487,7 +487,8 @@
     // Repairs and other service-only listings are not things to do on a day out.
     if(/\b(cobbler|shoe.?repair|key cutting|key-cutting)\b/i.test(name+' '+(row.description||'')))return null;
     // Everyday services are useful to know about but are not ideas for a day out.
-    if(/\b(library|customer services)\b/i.test(name)||/\b(convenience (?:shop|store)|pharmacy|supermarket)\b/i.test(name+' '+(row.description||'')))return null;
+    // A bar/café called e.g. The Library Bar (Malton) is a place to visit, not a public library.
+    if((/\blibrary\b/i.test(name)&&!/\b(bar|pubs?|caf[eé]s?|coffee|restaurant|inn)\b/i.test(name+' '+category))||/\bcustomer services\b/i.test(name)||/\b(convenience (?:shop|store)|pharmacy|supermarket)\b/i.test(name+' '+(row.description||'')))return null;
     // A museum closed for renovation is not an attraction; the Folly Coffee House is a separate, open venue.
     if(!/folly coffee house/i.test(name)&&/\b(?:closed for renovations|closed for renovation|closed until|temporarily closed|permanently closed|awaiting reopening)\b/i.test(tag))return null;
     if(/temporary closure notice|confirm that it has reopened|reopening unconfirmed/i.test(text))return null;
