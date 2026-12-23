@@ -1,4 +1,4 @@
-const CACHE = 'white-shire-planner-multitown-v38-map-1';
+const CACHE = 'white-shire-planner-multitown-v41-cls';
 const ASSETS = ['/', '/index.html', '/styles.css', '/data.js', '/app.js', '/manifest.webmanifest', '/assets/the-white-shire-official-logo.jpg', '/assets/yorkshire-day-planner-hero.webp', '/assets/yorkshire-waterfall-fallback.jpg', '/assets/icon-192.png', '/assets/icon-512.png', '/assets/apple-touch-icon.png'];
 self.addEventListener('install', event => { event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(ASSETS))); self.skipWaiting(); });
 self.addEventListener('activate', event => { event.waitUntil(caches.keys().then(names=>Promise.all(names.filter(n=>n!==CACHE).map(n=>caches.delete(n))))); self.clients.claim(); });

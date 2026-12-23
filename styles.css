@@ -922,3 +922,17 @@ h1,h2{letter-spacing:-1px;}
 .add-note{margin:10px 0 0;font-size:12px;color:#aab3c4}
 @media print{.add-more{display:none!important}}
 .town-loading{grid-column:1/-1;text-align:center;margin:12px 0}
+
+/* V41 (23 Dec 2026) — CLS fix, no design change. The hero photo is anchored
+   to the hero bottom, so anything growing the hero text moved it (CLS
+   0.222). The video button now reserves its space from first paint, the
+   two hero fonts are preloaded in index.html, and the mobile hero keeps a
+   floor at its normal content height while height:auto still lets text
+   zoom grow it instead of clipping (V5 rule kept). */
+.how-video-btn.is-reserved{visibility:hidden}
+@media (max-width:720px){
+  .hero-content.shell{min-height:620px}
+}
+@media (max-width:370px){
+  .hero-content.shell{min-height:645px}
+}

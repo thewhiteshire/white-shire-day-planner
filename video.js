@@ -4,10 +4,11 @@
   var btn = document.getElementById('howVideoBtn'), pop = document.getElementById('videoPop'),
       player = document.getElementById('videoPlayer'), close = document.getElementById('videoClose');
   if (!btn || !pop || !player || !close) return;
-  // Hide the button until the video file is actually on the site.
-  btn.hidden = true;
+  // V41 (23 Dec 2026): reserve the button's space from first paint
+  // (visibility, not display) so unhiding it cannot move the hero photo
+  // and shift the page. It stays unfocusable until the video exists.
   fetch('/assets/videos/how-it-works.mp4', { method: 'HEAD', cache: 'no-store' })
-    .then(function (r) { if (r.ok && /video/.test(r.headers.get('content-type') || '')) btn.hidden = false; })
+    .then(function (r) { if (r.ok && /video/.test(r.headers.get('content-type') || '')) { btn.classList.remove('is-reserved'); btn.removeAttribute('aria-hidden'); btn.removeAttribute('tabindex'); } })
     .catch(function () {});
   function open() {
     if (!player.getAttribute('src')) player.src = '/assets/videos/how-it-works.mp4';
