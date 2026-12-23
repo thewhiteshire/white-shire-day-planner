@@ -999,7 +999,8 @@
           <a href="${escapeHTML(directionsLink(p.name,p.address,p.postcode))}" target="_blank" rel="noopener noreferrer">Directions ↗</a></div></div>
       </li>`;
     }).join(''):'<li>No suggested places for this selection.</li>';
-    $('mapPlaceCount').textContent=`${places.filter(x=>x.kind==='stop').length} suggested stop${places.filter(x=>x.kind==='stop').length===1?'':'s'}${places.some(x=>x.kind==='event')?` + ${places.filter(x=>x.kind==='event').length} event${places.filter(x=>x.kind==='event').length===1?'':'s'}`:''}`;
+    const stopCount=places.filter(x=>x.kind==='stop'||x.kind==='food').length;
+    $('mapPlaceCount').textContent=`${stopCount} suggested stop${stopCount===1?'':'s'}${places.some(x=>x.kind==='event')?` + ${places.filter(x=>x.kind==='event').length} event${places.filter(x=>x.kind==='event').length===1?'':'s'}`:''}`;
   }
   function mapIcon(label,kind,dx=0,dy=0){
     // V37: dx/dy shift a pin by screen pixels, so places at the same spot sit side by side at every zoom.
