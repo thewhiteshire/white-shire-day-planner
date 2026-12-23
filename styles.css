@@ -953,3 +953,10 @@ h1,h2{letter-spacing:-1px;}
 @media(max-width:720px){
   .locations-map-key{font-size:11px}
 }
+
+/* V44 (23 Dec 2026) — legend icon/label pairs wrap as one unit, no design
+   change. V43 let the legend wrap, but icon and label were separate flex
+   items, so a row could end with an icon and start the next with its
+   label. Each pair is now one nowrap inline-flex item; spacing is the
+   same 9px inside the pair and between pairs as before. */
+.locations-map-key .key-item{display:inline-flex;align-items:center;gap:9px;white-space:nowrap;flex:0 0 auto}
