@@ -936,3 +936,6 @@ h1,h2{letter-spacing:-1px;}
 @media (max-width:370px){
   .hero-content.shell{min-height:645px}
 }
+
+/* V42 LCP: smaller mobile hero (768px, same photo/crop), desktop keeps 1080. */
+@media(max-width:720px){.hero-photo{background-image:url('assets/yorkshire-day-planner-hero-768.svg')}}

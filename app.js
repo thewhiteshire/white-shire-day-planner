@@ -1031,6 +1031,26 @@
     if(points.length<2)return;
     orderLine=L.polyline(points,{color:'#9b7812',weight:4,opacity:.85,dashArray:'2 10',lineCap:'round',interactive:false}).addTo(activeMap);
   }
+  // V42 LCP: Leaflet CSS+JS load only when the map is first needed,
+  // not render-blocking in <head>. Same library/version/integrity as before.
+  let leafletPromise=null;
+  function ensureLeaflet(){
+    if(typeof window.L!=='undefined')return Promise.resolve(true);
+    if(leafletPromise)return leafletPromise;
+    leafletPromise=new Promise(resolve=>{
+      const css=document.createElement('link');
+      css.rel='stylesheet';css.href='https://unpkg.com/leaflet@1.9.4/dist/leaflet.css';
+      css.integrity='sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=';css.crossOrigin='anonymous';
+      document.head.append(css);
+      const js=document.createElement('script');
+      js.src='https://unpkg.com/leaflet@1.9.4/dist/leaflet.js';
+      js.integrity='sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=';js.crossOrigin='anonymous';
+      js.onload=()=>resolve(typeof window.L!=='undefined');
+      js.onerror=()=>{leafletPromise=null;resolve(false);};
+      document.head.append(js);
+    });
+    return leafletPromise;
+  }
   async function renderLocationsMap(events,keepView=false){
     const current=++mapRevision;
     const planPicks=[...state.saved].map(pickById).filter(Boolean);
@@ -1058,6 +1078,8 @@
     const linked=[...places,...more].filter(p=>p.postcode||own(p)),unlocated=places.filter(p=>!p.postcode&&!own(p));
     renderNoLocation(unlocated);
     $('locationsMapStatus').textContent='Loading the map…';
+    if(typeof window.L==='undefined')await ensureLeaflet();
+    if(current!==mapRevision)return;
     if(typeof window.L==='undefined'){
       $('locationsMapStatus').textContent="The map couldn't load just now. Every idea is still listed above, each with its own MAP link.";
       renderNoLocation(places,'Map library unavailable. Use these individual search links.');

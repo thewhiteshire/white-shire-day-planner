@@ -17,10 +17,11 @@
   <link rel="preload" as="font" type="font/woff2" href="assets/fonts/fahkwang-700.woff2" crossorigin />
   <link rel="preload" as="font" type="font/woff2" href="assets/fonts/fahkwang-400.woff2" crossorigin />
   <link rel="stylesheet" href="fonts.css" />
-  <link rel="preload" as="image" href="assets/yorkshire-day-planner-hero-1080.svg" fetchpriority="high" />
+  <link rel="preload" as="image" href="assets/yorkshire-day-planner-hero-768.svg" media="(max-width:720px)" fetchpriority="high" />
+  <link rel="preload" as="image" href="assets/yorkshire-day-planner-hero-1080.svg" media="(min-width:721px)" fetchpriority="high" />
   <link rel="stylesheet" href="styles.css" />
-  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="anonymous" />
-  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin="anonymous" defer></script>
+  <!-- Leaflet loads lazily in app.js when the map is first needed (V42 LCP: was render-blocking). -->
+  <link rel="preconnect" href="https://unpkg.com" crossorigin />
   <script src="data.js" defer></script>
   <script src="app.js" defer></script>
 </head>
