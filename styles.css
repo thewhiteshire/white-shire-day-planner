@@ -939,3 +939,17 @@ h1,h2{letter-spacing:-1px;}
 
 /* V42 LCP: smaller mobile hero (768px, same photo/crop), desktop keeps 1080. */
 @media(max-width:720px){.hero-photo{background-image:url('assets/yorkshire-day-planner-hero-768.svg')}}
+
+/* V43 (23 Dec 2026) — map heading/legend mobile overflow fix, no design
+   change. The legend was one nowrap flex row (6 icons + labels + gaps,
+   wider than a phone), and as a centred column child its max-content
+   width pushed past the section. It now wraps onto centred rows inside
+   the section; heading block is capped at the section width. */
+.locations-map-heading{max-width:100%}
+.locations-map-heading>div{max-width:100%;min-width:0}
+.locations-map-heading h3{overflow-wrap:break-word}
+.locations-map-key{flex-wrap:wrap;justify-content:center;max-width:100%;row-gap:7px;column-gap:9px;text-align:center}
+.locations-map-key .key-stop,.locations-map-key .key-event,.locations-map-key .key-food,.locations-map-key .key-more,.locations-map-key .key-line{flex:0 0 auto}
+@media(max-width:720px){
+  .locations-map-key{font-size:11px}
+}
