@@ -434,7 +434,7 @@
   }
   async function discoverTowns(){
     try{
-      const response=await fetch('/api/towns',{headers:{Accept:'application/json'},cache:'no-store',signal:AbortSignal.timeout(6500)});
+      const response=await fetch('/api/towns',{headers:{Accept:'application/json'},signal:AbortSignal.timeout(6500)});
       if(!response.ok)throw Error('Town catalogue not available');
       const payload=await response.json();
       if(payload.mode!=='live'||!Array.isArray(payload.towns)||!payload.towns.length)throw Error('Invalid town catalogue');
@@ -447,7 +447,8 @@
         accepted.push(town.key);
       }
       // If a previously curated town has been removed from Wix, don't promote it as a current live town.
-      for(const key of Object.keys(TOWNS))if(!accepted.includes(key))delete TOWNS[key];
+      // V48: never delete the town a preset visitor is already planning.
+      for(const key of Object.keys(TOWNS))if(!accepted.includes(key)&&key!==state.town)delete TOWNS[key];
       if(!Object.keys(TOWNS).length)throw Error('No valid town hubs');
       $('townPickerNote').textContent='';hide('townPickerNote',true);
       return true;
@@ -925,7 +926,7 @@
       const saved=responseCache.get(cacheKey);
       let payload=saved&&Date.now()-saved.checkedAt<CACHE_MS?saved.payload:null;
       if(!payload){
-        const response=await fetch(`/api/planner-data?${new URLSearchParams({town:key,date,radius:String(state.radius)})}`,{headers:{Accept:'application/json'},cache:'no-store'});
+        const response=await fetch(`/api/planner-data?${new URLSearchParams({town:key,date,radius:String(state.radius)})}`,{headers:{Accept:'application/json'}});
         if(!response.ok)throw Error('Live CMS feed unavailable');
         payload=await response.json();
         if(payload.mode!=='live'||payload.town!==profile().name)throw Error('CMS town mismatch');
@@ -1302,7 +1303,10 @@
     // at once; a Wix-only town keeps the neutral "Loading towns…" start until
     // the town list arrives. No other town is ever shown in the meantime.
     if(Object.hasOwn(TOWNS,requested))chooseTown(requested,true);
-    await discoverTowns();
+    // V48: a known preset town no longer waits for the town list; it
+    // refreshes behind the visit. Only an unknown town waits for it.
+    const townsPromise=discoverTowns();
+    if(Object.hasOwn(TOWNS,requested))townsPromise.catch(()=>{});else await townsPromise;
     townPicked=Object.hasOwn(TOWNS,requested)||q.has('interests');
     const initial=Object.hasOwn(TOWNS,requested)?requested:(Object.hasOwn(TOWNS,'pontefract')?'pontefract':Object.keys(TOWNS)[0]);
     chooseTown(initial,true);

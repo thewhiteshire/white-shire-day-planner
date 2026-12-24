@@ -190,6 +190,19 @@
       <video id="videoPlayer" controls playsinline preload="none" poster="/assets/videos/how-it-works.jpg"></video>
     </div>
   </div>
+  <script>
+  // V48 (24 Dec 2026): a linked town shows at once, before data.js (1.26MB)
+  // and app.js arrive, so a listing-page tap never looks ignored.
+  (()=>{try{const q=new URLSearchParams(location.search);const slug=String(q.get('town')||'').trim().toLowerCase();if(!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug))return;
+    const town=slug.split('-').map(w=>w.charAt(0).toUpperCase()+w.slice(1)).join(' ');
+    const set=(id,text)=>{const n=document.getElementById(id);if(n)n.textContent=text;};
+    set('townIntro','Loading '+town+'\u2026');
+    set('summaryTown',town);
+    set('stepTownLine','Planning a day in '+town+'.');
+    const next=document.getElementById('placeNext');if(next)next.innerHTML="LET'S PLAN "+town.toUpperCase()+' <span aria-hidden="true">\u2192</span>';
+    const head=document.getElementById('dayHeading');if(head)head.innerHTML='What would make your day in <span class="day-town">'+town+'</span>?';
+  }catch(e){}})();
+  </script>
   <script src="/video.js" defer></script>
 </body>
 </html>

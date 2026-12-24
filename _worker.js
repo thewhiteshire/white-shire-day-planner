@@ -80,21 +80,30 @@ function hub(row){
   if(!safeSlug(slug)||!name||!row?.id||!path)return null;
   return {key:slug,id:str(row.id,80),name,region:str(d.region,100),intro:text(d.shortDescription||d.overview,220),hubUrl:SITE+path,latitude:Number.isFinite(d.latitude)?d.latitude:null,longitude:Number.isFinite(d.longitude)?d.longitude:null};
 }
-async function townCatalog(env,ctx){
-  const req=new Request('https://internal.white-shire.local/api/towns');
-  const cache=typeof caches!=='undefined'?caches.default:null;
-  const cached=cache?await cache.match(req):null;
-  if(cached){const result=await cached.json();if(Array.isArray(result.towns))return result.towns;}
+async function fetchTownCatalog(env,cache,req,ctx){
   const records=await wixQuery(env,'town-hubs',null,20);
   const seen=new Set();const towns=[];
   for(const r of records){const t=hub(r);if(!t||seen.has(t.key))continue;seen.add(t.key);towns.push(t);}
   towns.sort((a,b)=>a.name.localeCompare(b.name,'en-GB'));
   if(!towns.length)throw Error('No valid town-hubs found');
-  if(cache&&ctx?.waitUntil){
-    const response=json({mode:'live',fetchedAt:new Date().toISOString(),towns},200,{'Cache-Control':'public,max-age=0,s-maxage=900'});
-    ctx.waitUntil(cache.put(req,response));
+  if(cache){
+    const response=json({mode:'live',fetchedAt:new Date().toISOString(),towns},200,{'Cache-Control':'public,max-age=300,s-maxage=86400,stale-while-revalidate=86400'});
+    if(ctx?.waitUntil)ctx.waitUntil(cache.put(req,response));else await cache.put(req,response);
   }
   return towns;
+}
+async function townCatalog(env,ctx){
+  const req=new Request('https://internal.white-shire.local/api/towns?v=48');
+  const cache=typeof caches!=='undefined'?caches.default:null;
+  const cached=cache?await cache.match(req):null;
+  if(cached){const result=await cached.json();if(Array.isArray(result.towns)){
+    // V48: serve cached towns at once; refresh behind the visit after 15 min.
+    const age=Date.now()-Date.parse(result.fetchedAt||'');
+    if(ctx?.waitUntil&&Number.isFinite(age)&&age>900000)
+      ctx.waitUntil(fetchTownCatalog(env,cache,req,null).catch(e=>console.warn('Town catalogue background refresh failed',String(e).slice(0,120))));
+    return result.towns;
+  }}
+  return fetchTownCatalog(env,cache,req,ctx);
 }
 // V31 (14 Dec 2026): miles between two points, for the planner's LOOK WITHIN distance.
 function milesBetween(aLat,aLng,bLat,bLng){
@@ -147,7 +156,7 @@ function event(row,selectedDate,town){
 }
 async function handleTowns(env,ctx){
   if(!env.WIX_API_KEY)return json({mode:'not_configured',message:'The read-only Wix connection has not been configured.'},503);
-  try{return json({mode:'live',towns:await townCatalog(env,ctx)});}catch(err){
+  try{return json({mode:'live',towns:await townCatalog(env,ctx)},200,{'Cache-Control':'public,max-age=300,s-maxage=900,stale-while-revalidate=86400'});}catch(err){
     console.warn('Town catalog unavailable',String(err).slice(0,160));
     return json({mode:'temporarily_unavailable',message:'Town hub catalogue is temporarily unavailable.'},503);
   }
@@ -158,19 +167,35 @@ async function handlePlan(request,env,ctx){
   const day=url.searchParams.get('date')||londonDate(new Date());
   if(!validDate(day))return json({mode:'error',message:'Choose a valid date within the next year.'},400);
   if(!env.WIX_API_KEY)return json({mode:'not_configured',message:'Read-only Wix connection has not been configured.'},503);
+  const radius=[2,5,10].includes(Number(url.searchParams.get('radius')))?Number(url.searchParams.get('radius')):2;
+  const cache=typeof caches!=='undefined'?caches.default:null;
+  const cacheRequest=new Request(`https://internal.white-shire.local/api/planner-data?town=${key}&date=${day}&radius=${radius}&v=48`);
   try{
+    // V48: a cached plan answers before the town catalogue is even read;
+    // after 15 minutes it refreshes behind this visit.
+    const cached=cache?await cache.match(cacheRequest):null;
+    if(cached){
+      try{const peek=await cached.clone().json();const age=Date.now()-Date.parse(peek.fetchedAt||'');
+        if(ctx?.waitUntil&&Number.isFinite(age)&&age>900000)
+          ctx.waitUntil(buildPlan(env,null,key,day,radius,cache,cacheRequest).catch(e=>console.warn('Planner background refresh failed',String(e).slice(0,120))));
+      }catch(e){}
+      return cached;
+    }
+    return await buildPlan(env,ctx,key,day,radius,cache,cacheRequest);
+  }catch(err){
+    console.warn('Planner data temporarily unavailable',String(err).slice(0,170));
+    return json({mode:'temporarily_unavailable',message:'Live town listings could not be retrieved. Please check again.'},503);
+  }
+}
+async function buildPlan(env,ctx,key,day,radius,cache,cacheRequest){
     const towns=await townCatalog(env,ctx);
     const town=towns.find(t=>t.key===key);
     if(!town)return json({mode:'error',message:'Town is not in the Wix town-hubs collection.'},404);
-    const cache=typeof caches!=='undefined'?caches.default:null;
     // V31: LOOK WITHIN reaches listings from neighbouring towns, not just this town's own.
-    const radius=[2,5,10].includes(Number(url.searchParams.get('radius')))?Number(url.searchParams.get('radius')):2;
     const hasCentre=t=>Number.isFinite(t.latitude)&&Number.isFinite(t.longitude);
     const nearby=towns.map(t=>({...t,miles:t.id===town.id?0:(hasCentre(t)&&hasCentre(town)?Math.round(milesBetween(town.latitude,town.longitude,t.latitude,t.longitude)*10)/10:null)}))
       .filter(t=>t.id===town.id||(t.miles!==null&&t.miles<=radius+3));
     const byId=new Map(nearby.map(t=>[t.id,t]));
-    const cacheRequest=new Request(`https://internal.white-shire.local/api/planner-data?town=${key}&date=${day}&radius=${radius}&v=47`);
-    const cached=cache?await cache.match(cacheRequest):null;if(cached)return cached;
     const [raw,eventsReply,coffeeReply]=await Promise.all([
       wixQuery(env,'town-directory',nearby.length>1?{townId:{$in:[...byId.keys()]},status:'ACTIVE'}:{townId:town.id,status:'ACTIVE'},30),
       wixQuery(env,'WhatsOnMaster',{active:true,location:{$contains:town.name}},10)
@@ -195,13 +220,10 @@ async function handlePlan(request,env,ctx){
       .map(x=>({name:x.name,detail:x.detail,website:x.website,description:x.description}));
     const payload={mode:'live',town:town.name,townKey:key,date:day,radius,nearbyTowns:nearby.filter(t=>t.id!==town.id).map(t=>t.name),fetchedAt:new Date().toISOString(),site:SITE,items,events,
       eventsAvailable:eventsReply.available,coffeeAvailable:coffeeReply.available,entertainmentVenues};
-    const answer=json(payload,200,{'Cache-Control':'public,max-age=0,s-maxage=900'});
+    const answer=json(payload,200,{'Cache-Control':'public,max-age=120,s-maxage=86400,stale-while-revalidate=86400'});
     if(cache&&ctx?.waitUntil)ctx.waitUntil(cache.put(cacheRequest,answer.clone()));
+    else if(cache)await cache.put(cacheRequest,answer.clone());
     return answer;
-  }catch(err){
-    console.warn('Planner data temporarily unavailable',String(err).slice(0,170));
-    return json({mode:'temporarily_unavailable',message:'Live town listings could not be retrieved. Please check again.'},503);
-  }
 }
 // Public UK postcode centroids, not building-accurate geocoding. Never invent a venue position.
 // POST input is tightly limited and contains public venue postcodes only (no visitor location).
