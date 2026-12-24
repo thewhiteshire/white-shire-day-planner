@@ -17,6 +17,9 @@
     catch { return ''; }
   };
   const safeCMSLink = (path,prefix) => typeof path==='string' && path.startsWith(`/${prefix}/`) && !path.includes('..') && !path.includes('//');
+  // V47 (24 Dec 2026): coffee sync — active coffee shops with no town hub
+  // (e.g. Eliyana, Batley) link to their coffee page, not town-directory.
+  const safeDetailLink = path => safeCMSLink(path,'town-directory') || safeCMSLink(path,'independent-coffee-shops');
   const hide = (id, value) => {$(id).classList.toggle('hidden',value);};
   // Suggest optional places rather than guessing anyone's walking speed or visit duration.
   const activityLimits={short:2,half:3,full:4};
@@ -877,7 +880,7 @@
   }
   function applyCMS(payload){
     if(!payload||payload.mode!=='live'||payload.townKey!==state.town||payload.town!==profile().name||!Array.isArray(payload.items)||!Array.isArray(payload.events))throw Error('Invalid town-specific live listing response');
-    const sources=new Map(payload.items.filter(x=>safeCMSLink(x.detail,'town-directory')&&(state.town!=='pontefract'||!isButtercross(x))).map(x=>[x.detail,x]));
+    const sources=new Map(payload.items.filter(x=>safeDetailLink(x.detail)&&(state.town!=='pontefract'||!isButtercross(x))).map(x=>[x.detail,x]));
     const filtered=ORIGINAL_ITEMS.filter(p=>sources.has(p.detail)).map(p=>{
       const recent=sources.get(p.detail);
       return {...p,name:recent.name||p.name,category:recent.category||p.category,
@@ -889,7 +892,7 @@
     });
     const existing=new Set(filtered.map(x=>x.detail));
     const knownNames=new Set(filtered.map(x=>x.name.toLocaleLowerCase('en-GB').trim()));
-    const additions=payload.items.filter(x=>safeCMSLink(x.detail,'town-directory')&&!existing.has(x.detail)&&(state.town!=='pontefract'||!isButtercross(x)))
+    const additions=payload.items.filter(x=>safeDetailLink(x.detail)&&!existing.has(x.detail)&&(state.town!=='pontefract'||!isButtercross(x)))
       .map(x=>{const place=cmsToPlace(x);if(place&&typeof x._distanceMiles==='number')place.distanceMiles=x._distanceMiles;return place;}).filter(x=>x&&!knownNames.has(x.name.toLocaleLowerCase('en-GB').trim()));
     const seen=new Set();
     DATA.items=[...filtered,...additions].filter(x=>{
@@ -965,7 +968,7 @@
   function markerPopup(places){
     // Every numbered pin explains its actual recommendation, not just two external links.
     return places.map(p=>{
-      const target=p.detail&&safeCMSLink(p.detail,p.kind==='event'?'what-s-on-master':'town-directory')?SITE+encodeURI(p.detail):'';
+      const target=p.detail&&(p.kind==='event'?safeCMSLink(p.detail,'what-s-on-master'):safeDetailLink(p.detail))?SITE+encodeURI(p.detail):'';
       const google=locationSearch(p.name,p.address,p.postcode);
       const heading=p.heading||(p.kind==='event'?'EVENT':p.kind==='food'?'COFFEE, FOOD & A PINT':'AN IDEA FOR YOUR DAY');
       return `<div class="map-popup-place"><span class="map-popup-type">${escapeHTML(heading)}</span>
@@ -987,7 +990,7 @@
     // It stays visible even when a postcode cannot be located on the map.
     const list=$('mapPlaceList');
     list.innerHTML=places.length?places.map(p=>{
-      const target=p.detail&&safeCMSLink(p.detail,p.kind==='event'?'what-s-on-master':'town-directory')?SITE+encodeURI(p.detail):'';
+      const target=p.detail&&(p.kind==='event'?safeCMSLink(p.detail,'what-s-on-master'):safeDetailLink(p.detail))?SITE+encodeURI(p.detail):'';
       const google=locationSearch(p.name,p.address,p.postcode);
       return `<li class="map-place-item" id="${escapeHTML(p.anchor)}">
         <span class="map-place-number ${p.kind==='event'?'event':''}">${escapeHTML(p.label)}</span>
@@ -1188,7 +1191,7 @@
     return isPub(p)&&!pubFood(p)?'A PINT':'PUB FOOD & A PINT';
   }
   function planCard(p,n,total,ids){
-    const detail=safeCMSLink(p.detail,'town-directory')?SITE+encodeURI(p.detail):'';
+    const detail=safeDetailLink(p.detail)?SITE+encodeURI(p.detail):'';
     const web=validURL(p.website);
     const hrs=dayHours(p),next=n<total-1?milesToNext(ids,n):null;
     const icon=p.type==='break'?(isPub(p)?'🍺':'☕'):'';
@@ -1249,7 +1252,7 @@
       // consume the entire day. Never imply it is a short stroll or a Google Maps route.
       if(walkingRoutes.length){
         $('walkAlternative').innerHTML=`<div class="section-kicker">WALKS TO CONSIDER — CHOOSE WHAT SUITS YOU</div>`+walkingRoutes.map((p,i)=>{
-          const detail=safeCMSLink(p.detail,'town-directory')?SITE+encodeURI(p.detail):'';
+          const detail=safeDetailLink(p.detail)?SITE+encodeURI(p.detail):'';
           const web=validURL(p.website);
           return `<div class="walk-suggestion" id="walk-details-${i+1}"><h3>${escapeHTML(p.name)}</h3><p>${escapeHTML(p.blurb)} Your walking pace is up to you. Use the published route or visitor information, not a Google Maps route between pins.</p><div class="stop-links">${detail?`<a href="${escapeHTML(detail)}" target="_blank" rel="noopener noreferrer">WHITE SHIRE WALK DETAILS ↗</a>`:''}${web?`<a href="${escapeHTML(web)}" target="_blank" rel="noopener noreferrer">PUBLISHED ROUTE OR VISITOR INFORMATION ↗</a>`:''}</div></div>`;
         }).join('');
@@ -1263,7 +1266,7 @@
       hide('datedEvents',!entertainment);
       hide('entertainmentVenues',!entertainment);
       $('entertainmentVenueItems').innerHTML=entertainmentVenues.length?entertainmentVenues.slice(0,3).map(v=>{
-        const detail=safeCMSLink(v.detail,'town-directory')?SITE+encodeURI(v.detail):'';
+        const detail=safeDetailLink(v.detail)?SITE+encodeURI(v.detail):'';
         const web=validURL(v.website);
         return `<article class="dated-event"><strong>${escapeHTML(v.name)}</strong>${v.description?`<p>${escapeHTML(v.description)}</p>`:''}<div class="stop-links">${detail?`<a href="${escapeHTML(detail)}" target="_blank" rel="noopener noreferrer">WHITE SHIRE DETAILS ↗</a>`:''}${web?`<a href="${escapeHTML(web)}" target="_blank" rel="noopener noreferrer">VENUE WEBSITE ↗</a>`:''}</div></article>`;
       }).join(''):'<p>No entertainment venue suggestions are available from the current town selection.</p>';

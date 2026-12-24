@@ -116,6 +116,25 @@ function listing(row,town){
   const name=str(d.name||d.title,140);if(!name)return null;
   return {townKey:town.key,townName:town.name,townMiles:typeof town.miles==='number'?town.miles:0,id:str(row.id||d._id,80),detail:path,name,category:str(d.category,100),description:sentenceText(d.description,600),openingHours:text(d.openingHours,300),visitorNotes:text(d.visitorInformationText,600),website:safeExternal(d.website),address:str(d.address,200),postcode:str(d.postcode,18),onlineCheckStatus:str(d.onlineCheckStatus,40),...ukPoint(d.latitude,d.longitude)};
 }
+// V47 (24 Dec 2026): coffee sync. The Planner only read town-directory, so an
+// active coffee shop in a town with no hub (Eliyana, Batley) showed in the
+// Finder and on the coffee page but never in the Planner. Active coffee
+// records within the LOOK WITHIN radius now join the plan, deduped against
+// the directory copy by coffeeShopId and by name+postcode.
+function coffeeListing(row,town,radius){
+  const d=row?.data||{};
+  if(d.active!==true||/online.only/i.test(`${d.coffeeFocus||''} ${d.address||''}`))return null;
+  const point=ukPoint(d.latitude,d.longitude);
+  if(!point.lat||!Number.isFinite(town.latitude)||!Number.isFinite(town.longitude))return null;
+  const miles=Math.round(milesBetween(town.latitude,town.longitude,point.lat,point.lng)*10)/10;
+  if(miles>radius+3)return null;
+  const slug=str(d.slug,150);
+  const path=safePath(d['link-independent-coffee-shops-title'],'independent-coffee-shops')||(safeSlug(slug)?'/independent-coffee-shops/'+slug:'');
+  const name=str(d.title||d.name,140);
+  if(!path||!name)return null;
+  const townName=str(d.town,90);
+  return {townKey:townName.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,''),townName,townMiles:miles,id:str(row.id||d._id,80),detail:path,name,category:'Cafés & Coffee Shops',description:sentenceText(d.fullDescriptionText||d.coffeeFocus||d.visitorInformationText,600),openingHours:text(d.openingHours,300),visitorNotes:text(d.visitorInformationText,600),website:safeExternal(d.website),address:str(d.address,200),postcode:str(d.postcode,18),onlineCheckStatus:'',...point};
+}
 function event(row,selectedDate,town){
   const d=row?.data||{};
   if(d.active!==true||!str(d.location,450).toLowerCase().includes(town.name.toLowerCase()))return null;
@@ -150,19 +169,32 @@ async function handlePlan(request,env,ctx){
     const nearby=towns.map(t=>({...t,miles:t.id===town.id?0:(hasCentre(t)&&hasCentre(town)?Math.round(milesBetween(town.latitude,town.longitude,t.latitude,t.longitude)*10)/10:null)}))
       .filter(t=>t.id===town.id||(t.miles!==null&&t.miles<=radius+3));
     const byId=new Map(nearby.map(t=>[t.id,t]));
-    const cacheRequest=new Request(`https://internal.white-shire.local/api/planner-data?town=${key}&date=${day}&radius=${radius}`);
+    const cacheRequest=new Request(`https://internal.white-shire.local/api/planner-data?town=${key}&date=${day}&radius=${radius}&v=47`);
     const cached=cache?await cache.match(cacheRequest):null;if(cached)return cached;
-    const [raw,eventsReply]=await Promise.all([
+    const [raw,eventsReply,coffeeReply]=await Promise.all([
       wixQuery(env,'town-directory',nearby.length>1?{townId:{$in:[...byId.keys()]},status:'ACTIVE'}:{townId:town.id,status:'ACTIVE'},30),
       wixQuery(env,'WhatsOnMaster',{active:true,location:{$contains:town.name}},10)
+        .then(rows=>({available:true,rows})).catch(()=>({available:false,rows:[]})),
+      wixQuery(env,'IndependentCoffeeShops',{active:true},30)
         .then(rows=>({available:true,rows})).catch(()=>({available:false,rows:[]}))
     ]);
     const items=raw.map(row=>{const own=byId.get(row?.data?.townId);return own?listing(row,own):null;}).filter(Boolean);
+    // V47: add active coffee shops the directory does not already carry.
+    const normKey=(name,postcode)=>String(name||'').toLowerCase().replace(/[^a-z0-9]+/g,'')+'|'+String(postcode||'').toUpperCase().replace(/\s+/g,'');
+    const dirCoffeeIds=new Set(raw.map(row=>str(row?.data?.coffeeShopId,80)).filter(Boolean));
+    const dirKeys=new Set(items.map(x=>normKey(x.name,x.postcode)));
+    for(const row of coffeeReply.rows){
+      if(dirCoffeeIds.has(str(row.id||row?.data?._id,80)))continue;
+      const item=coffeeListing(row,town,radius);
+      if(!item||dirKeys.has(normKey(item.name,item.postcode)))continue;
+      dirKeys.add(normKey(item.name,item.postcode));
+      items.push(item);
+    }
     const events=eventsReply.rows.map(row=>event(row,day,town)).filter(Boolean);
     const entertainmentVenues=items.filter(x=>x.townKey===key&&x.category.toLowerCase()==='entertainment')
       .map(x=>({name:x.name,detail:x.detail,website:x.website,description:x.description}));
     const payload={mode:'live',town:town.name,townKey:key,date:day,radius,nearbyTowns:nearby.filter(t=>t.id!==town.id).map(t=>t.name),fetchedAt:new Date().toISOString(),site:SITE,items,events,
-      eventsAvailable:eventsReply.available,entertainmentVenues};
+      eventsAvailable:eventsReply.available,coffeeAvailable:coffeeReply.available,entertainmentVenues};
     const answer=json(payload,200,{'Cache-Control':'public,max-age=0,s-maxage=900'});
     if(cache&&ctx?.waitUntil)ctx.waitUntil(cache.put(cacheRequest,answer.clone()));
     return answer;
