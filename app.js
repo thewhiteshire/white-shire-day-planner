@@ -639,11 +639,14 @@
       if(p){select.add(new Option(p.name,id));listed++;}
     }
     const kind={any:'cafés and pubs',coffee:'cafés',pub:'pubs serving food',sitdown:'places for a sit-down meal'}[type]||'places to eat';
+    // V49: this count is every loaded choice in and around the town. The chosen
+    // date and distance narrow it down for the day, and Add more then leaves out
+    // what is already in the day — say so, or the counts look like they disagree.
     const hint=$('foodHint');
     if(hint)hint.textContent=!liveSettled?`Loading ${kind} in ${profile().name}…`
-      :listed?`${listed} ${kind} listed in ${profile().name}. Pick one, or let us suggest a few.`
+      :listed?`${listed} ${kind} listed in and around ${profile().name} to choose from. Your date and distance narrow these down for your day. Pick one, or let us suggest a few.`
       :liveFailed?`We couldn't load the latest ${kind} in ${profile().name} just now. Please try again in a moment.`
-      :`We don't have any ${kind} listed in ${profile().name} yet. Try another food choice.`;
+      :`We don't have any ${kind} listed in and around ${profile().name} yet. Try another food choice.`;
     select.value=(foodOptions[type]||[]).includes(last)?last:'auto';
     state.foodType=type;
     state.foodVenue=select.value;
@@ -720,17 +723,19 @@
   }
   function renderAddMore(){
     const box=$('addMore');if(!box)return;
+    // V49: these counts are more to add only — places already in your day are
+    // left out, as are places outside the chosen distance or not for the date.
     const kinds=ADD_KINDS.map(k=>[k,addCandidates(k[0]).length]).filter(([,n])=>n>0);
     if(state.addKind&&!kinds.some(([k])=>k[0]===state.addKind))state.addKind='';
-    const chips=kinds.map(([k,n])=>`<button type="button" class="add-chip${state.addKind===k[0]?' active':''}" data-add-kind="${k[0]}" aria-pressed="${state.addKind===k[0]}"><span aria-hidden="true">${k[1]}</span> ${escapeHTML(k[2])} <small>${n}</small></button>`).join('');
+    const chips=kinds.map(([k,n])=>`<button type="button" class="add-chip${state.addKind===k[0]?' active':''}" data-add-kind="${k[0]}" aria-pressed="${state.addKind===k[0]}"><span aria-hidden="true">${k[1]}</span> ${escapeHTML(k[2])} <small>${n} more</small></button>`).join('');
     let list='';
     if(state.addKind){
       const all=addCandidates(state.addKind),shown=all.slice(0,state.addShowAll?all.length:8);
       list=`<ul class="add-list">${shown.map(p=>`<li><div><strong>${escapeHTML(p.name)}</strong><span>${escapeHTML(p.area||p.address||'')}${typeof p.distanceMiles==='number'?` · ${p.distanceMiles} miles from the centre`:''}</span><span class="add-hours ${dayHours(p).cls}">${escapeHTML(dayHours(p).text)}</span></div><button type="button" class="add-btn" data-add-id="${escapeHTML(p.id)}">＋ ADD</button></li>`).join('')}</ul>`+
-        (all.length>shown.length?`<button type="button" class="add-more-btn" data-add-all="1">Show all ${all.length}</button>`:'')+
+        (all.length>shown.length?`<button type="button" class="add-more-btn" data-add-all="1">Show all ${all.length} more to add</button>`:'')+
         `<p class="add-note">These are also shown as ＋ pins on the map. Added places go to the end of your day: move them with ↑ UP.</p>`;
     }
-    box.innerHTML=`<div class="add-head"><h3>ADD MORE TO YOUR DAY</h3><span>Fancy a café, another pub or something else? Pick a kind of place.</span></div><div class="add-chips">${chips||'<p>Nothing else is listed within this distance on your date. Try a wider distance.</p>'}</div>${list}`;
+    box.innerHTML=`<div class="add-head"><h3>ADD MORE TO YOUR DAY</h3><span>Fancy a café, another pub or something else? Counts are more to add: not in your day, for your date, within ${state.radius} miles.</span></div><div class="add-chips">${chips||`<p>Nothing more to add within ${state.radius} miles for your date. Try a wider distance.</p>`}</div>${list}`;
   }
   function makePlan(){
     const requested=[...state.interests].filter(x=>x!=='food'&&x!=='pubs');
